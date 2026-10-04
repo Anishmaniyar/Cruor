@@ -1,7 +1,7 @@
 export const authTemplates = {
   WELCOME: ({ name }) => ({
-    title: "Welcome to Vital Drops",
-    message: `Welcome, ${name}! Thank you for joining Vital Drops. Complete your profile and health information to start donating blood and help save lives.`,
+    title: "Welcome to Cruor",
+    message: `Welcome, ${name}! Thank you for joining Cruor. Complete your profile and health information to start donating blood and help save lives.`,
   }),
 
   PASSWORD_CHANGED: ({ name }) => ({

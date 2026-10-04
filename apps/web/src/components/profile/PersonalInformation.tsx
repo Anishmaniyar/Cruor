@@ -52,7 +52,7 @@ export default function PersonalInformation() {
           <div>
             <CardTitle>Personal Information</CardTitle>
             <CardDescription>
-              Your account details as registered with Vital Drops.
+              Your account details as registered with Cruor.
             </CardDescription>
           </div>
           <Button variant="secondary" size="sm" disabled title="Profile update endpoint is not implemented on the backend yet">

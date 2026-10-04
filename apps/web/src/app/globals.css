@@ -28,7 +28,7 @@
   --text-secondary: #525252;
   --text-muted: #6B6B67;
 
-  /* Primary — Vital Drops Red (CTAs, donation actions, critical) */
+  /* Primary — Cruor Red (CTAs, donation actions, critical) */
   --primary: #C94A4A;
   --primary-hover: #B83D3D;
   --primary-foreground: #ffffff;
@@ -86,7 +86,7 @@
   --text-secondary: #A19F96;
   --text-muted: #7A786F;
 
-  /* Primary — Vital Drops Red (lighter for dark mode) */
+  /* Primary — Cruor Red (lighter for dark mode) */
   --primary: #D45A5A;
   --primary-hover: #E06A6A;
   --primary-foreground: #11110F;

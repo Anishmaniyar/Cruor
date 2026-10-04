@@ -27,19 +27,19 @@ export default function AboutSection() {
       <CardHeader>
         <CardTitle>About</CardTitle>
         <CardDescription>
-          Learn more about Vital Drops.
+          Learn more about Cruor.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {/* About Vital Drops */}
+        {/* About Cruor */}
         <div className="mb-6 flex items-start gap-4 rounded-xl bg-surface-secondary p-4">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-primary/10">
             <Heart size={24} className="text-primary" />
           </div>
           <div>
-            <h3 className="text-base font-semibold text-text-primary">Vital Drops</h3>
+            <h3 className="text-base font-semibold text-text-primary">Cruor</h3>
             <p className="mt-1 text-sm text-text-secondary">
-              Vital Drops is a blood donation platform connecting donors with hospitals and
+              Cruor is a blood donation platform connecting donors with hospitals and
               blood donation campaigns. Our mission is to make blood donation accessible,
               efficient, and life-saving.
             </p>

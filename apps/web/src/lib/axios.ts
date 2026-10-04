@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const TOKEN_KEY = "vital-drops-access-token";
+const TOKEN_KEY = "cruor-access-token";
 
 // The API origin comes from the environment so the same build works locally and
 // in production. NEXT_PUBLIC_* values are inlined at BUILD time, so this must be
@@ -15,7 +15,7 @@ if (!API_URL) {
   // request never reaches the API.
   console.error(
     "[api] NEXT_PUBLIC_API_URL is not set — all API requests will fail. " +
-      "Set it in frontend/.env.local for local development, and in Vercel " +
+      "Set it in apps/web/.env.local for local development, and in Vercel " +
       "(Project → Settings → Environment Variables) for Production, Preview and " +
       "Development, then redeploy. Expected value: http://localhost:8000 locally, " +
       "https://<your-backend-host> in production — no trailing slash, no /api/v1.",

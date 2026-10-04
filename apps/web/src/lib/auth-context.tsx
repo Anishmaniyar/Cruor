@@ -25,8 +25,8 @@ interface AuthContextType extends AuthState {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const STORAGE_KEY = "vital-drops-auth";
-const TOKEN_KEY = "vital-drops-access-token";
+const STORAGE_KEY = "cruor-auth";
+const TOKEN_KEY = "cruor-access-token";
 
 function loadFromStorage(): AuthState {
   if (typeof window === "undefined") {
@@ -69,13 +69,13 @@ function saveToken(token: string | null) {
 function clearAllAuthData() {
   // Clear localStorage
   localStorage.removeItem(STORAGE_KEY);
-  localStorage.removeItem("vital-drops-refresh-token");
-  localStorage.removeItem("vital-drops-access-token");
+  localStorage.removeItem("cruor-refresh-token");
+  localStorage.removeItem("cruor-access-token");
 
   // Clear any auth-related cookies
   document.cookie = "accessToken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
   document.cookie = "refreshToken=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
-  document.cookie = "vital-drops-auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
+  document.cookie = "cruor-auth=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

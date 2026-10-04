@@ -7,6 +7,8 @@
     // 2. Environment Settings
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "allowJs": true /* Backend is plain JavaScript: include src so typecheck resolves, without type-checking .js */,
+    "checkJs": false,
     "target": "ES2022" /* Changed from esnext to prevent deployment version bugs */,
     "types": ["node"] /* Added 'node' so TS understands process.env, etc. */,
 

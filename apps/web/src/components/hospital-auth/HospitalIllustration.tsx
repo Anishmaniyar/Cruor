@@ -27,7 +27,7 @@ export default function HospitalIllustration() {
             </div>
             <div>
               <h2 className="text-lg font-semibold text-text-primary">
-                Vital Drops
+                Cruor
               </h2>
               <p className="text-xs text-text-muted">Hospital Portal</p>
             </div>
@@ -80,7 +80,7 @@ export default function HospitalIllustration() {
 
         {/* Footer */}
         <div className="text-xs text-text-muted">
-          <p>&copy; 2026 Vital Drops. All rights reserved.</p>
+          <p>&copy; 2026 Cruor. All rights reserved.</p>
         </div>
       </div>
     </div>

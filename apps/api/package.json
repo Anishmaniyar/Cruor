@@ -1,12 +1,13 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "description": "a vital drops 2.0 backend system",
+  "description": "Cruor backend API",
   "main": "server.js",
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
+    "typecheck": "tsc --noEmit",
     "db:push": "npx prisma db push",
     "db:gen": "npx prisma generate"
   },

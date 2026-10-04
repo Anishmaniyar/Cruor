@@ -23,7 +23,7 @@ export function displayBloodUnitStatus(status: string): string {
   return BLOOD_UNIT_STATUS_DISPLAY[status as BloodUnitStatus] ?? status;
 }
 
-/* Allowed next statuses — mirrors backend/src/modules/blood-units/bloodUnit.transitions.js */
+/* Allowed next statuses — mirrors apps/api/src/modules/blood-units/bloodUnit.transitions.js */
 export const BLOOD_UNIT_TRANSITIONS: Record<BloodUnitStatus, BloodUnitStatus[]> = {
   AVAILABLE: ["RESERVED", "EXPIRED", "REJECTED"],
   RESERVED: ["AVAILABLE", "TRANSFERRED"],

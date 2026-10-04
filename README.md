@@ -475,28 +475,33 @@ Automated testing is **not fully implemented** in the current version. Document 
 ```
 cruor/
 │
-├── client/
-│   ├── src/
-│   ├── components/
-│   └── pages/
+├── apps/
+│   ├── api/                    # Backend (Express + Prisma + PostgreSQL)
+│   │   ├── src/
+│   │   │   ├── config/
+│   │   │   ├── middleware/
+│   │   │   ├── modules/        # auth, appointments, campaigns, donations,
+│   │   │   │                   # blood-units, blood-request, blood-transfer, ...
+│   │   │   ├── routes/
+│   │   │   ├── utils/
+│   │   │   └── validators/
+│   │   ├── prisma/
+│   │   │   ├── schema.prisma
+│   │   │   └── migrations/
+│   │   └── package.json
+│   │
+│   └── web/                    # Frontend (Next.js)
+│       ├── src/
+│       │   ├── app/
+│       │   ├── components/
+│       │   ├── services/       # API clients (talk to /api/v1)
+│       │   └── lib/
+│       ├── public/
+│       └── package.json
 │
-├── server/
-│   └── src/
-│       ├── controllers/
-│       ├── services/
-│       ├── routes/
-│       ├── middleware/
-│       └── validators/
-│
-├── prisma/
-│   ├── schema.prisma
-│   └── migrations/
-│
-├── package.json
-└── README.md
+├── README.md
+└── package-lock.json           # legacy root lockfile, no workspace packages
 ```
-
-> Replace this tree with the real repository layout before publishing — it should reflect the actual folders in the project, not an idealized structure.
 
 ## 24. Running Locally
 
