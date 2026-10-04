@@ -1,0 +1,15 @@
+# dependencies
+node_modules/
+
+# builds and generated output
+.next/
+out/
+build/
+dist/
+coverage/
+.vercel/
+
+# lockfiles and generated type info
+package-lock.json
+*.tsbuildinfo
+next-env.d.ts
