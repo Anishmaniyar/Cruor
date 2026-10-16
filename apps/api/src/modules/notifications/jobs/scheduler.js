@@ -4,6 +4,7 @@
 // exports a no-op stand-in that resolves without touching Redis, so importing
 // this file will not throw. Re-add the import in server.js to re-enable.
 import { schedulerQueue } from "../scheduler.queue.js";
+import { logger } from "../../../utils/logger.js";
 
 const registerSchedulerJobs = async () => {
   await schedulerQueue.upsertJobScheduler(
@@ -63,5 +64,8 @@ const registerSchedulerJobs = async () => {
 };
 
 registerSchedulerJobs().catch((err) => {
-  console.error("Failed to register scheduler jobs", err);
+  logger.error(
+    { event: "scheduler.registration_failed", error: err },
+    "SCHEDULER REGISTRATION FAILED",
+  );
 });

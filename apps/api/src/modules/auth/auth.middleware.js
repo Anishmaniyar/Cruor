@@ -2,15 +2,22 @@ import jwt from "jsonwebtoken";
 import AppError from "../../utils/appError.js";
 import asyncHandler from "../../utils/asyncHandler.js";
 import prisma from "../../db.js";
+import { logger } from "../../utils/logger.js";
 
 export const verifyUser = async (req, res, next) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     // Logged so a 401 on a deployed request explains itself. The token itself
     // is never logged - only the fact that one was missing/unusable.
-    console.warn(
-      `[auth] 401 ${req.method} ${req.originalUrl} - no Bearer token sent ` +
-        `(origin=${req.headers.origin ?? "-"})`,
+    logger.warn(
+      {
+        event: "auth.unauthorized",
+        requestId: res.locals.requestId,
+        method: req.method,
+        path: req.originalUrl,
+        reason: "missing_bearer_token",
+      },
+      "AUTH UNAUTHORIZED",
     );
     return res.status(401).json({ message: "Unauthorized" });
   }
@@ -26,8 +33,15 @@ export const verifyUser = async (req, res, next) => {
     });
 
     if (!currentUser) {
-      console.warn(
-        `[auth] 401 ${req.method} ${req.originalUrl} - token is valid but user ${decoded.id} no longer exists`,
+      logger.warn(
+        {
+          event: "auth.unauthorized",
+          requestId: res.locals.requestId,
+          method: req.method,
+          path: req.originalUrl,
+          reason: "user_deleted",
+        },
+        "AUTH UNAUTHORIZED",
       );
       return res.status(401).json({ message: "User no longer exists" });
     }
@@ -36,13 +50,27 @@ export const verifyUser = async (req, res, next) => {
     next();
   } catch (error) {
     if (error.name === "TokenExpiredError") {
-      console.warn(
-        `[auth] 401 ${req.method} ${req.originalUrl} - access token expired`,
+      logger.warn(
+        {
+          event: "auth.unauthorized",
+          requestId: res.locals.requestId,
+          method: req.method,
+          path: req.originalUrl,
+          reason: "token_expired",
+        },
+        "AUTH UNAUTHORIZED",
       );
       return res.status(401).json({ message: "Unauthorized: Token expired" });
     }
-    console.warn(
-      `[auth] 401 ${req.method} ${req.originalUrl} - invalid token: ${error.message}`,
+    logger.warn(
+      {
+        event: "auth.unauthorized",
+        requestId: res.locals.requestId,
+        method: req.method,
+        path: req.originalUrl,
+        reason: "invalid_token",
+      },
+      "AUTH UNAUTHORIZED",
     );
     return res.status(401).json({ message: "Unauthorized: Invalid token" });
   }

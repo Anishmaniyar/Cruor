@@ -1,4 +1,5 @@
 import asyncHandler from "../../utils/asyncHandler.js";
+import { logger } from "../../utils/logger.js";
 import * as bloodUnitService from "./bloodUnit.service.js";
 import * as inventoryService from "./inventory.service.js";
 
@@ -65,6 +66,17 @@ export const updateBloodUnitPacketStatus = asyncHandler(
       newStatus,
     );
 
+    logger.info(
+      {
+        event: "blood_unit.status_updated",
+        requestId: res.locals.requestId,
+        bloodUnitId,
+        hospitalId,
+        newStatus,
+      },
+      "BLOOD UNIT STATUS UPDATED",
+    );
+
     return res.status(200).json({
       status: "success",
       message: "Status updated successfully",
@@ -82,6 +94,16 @@ export const expireBloodUnitPacketStatus = asyncHandler(
     const expireBloodUnit = await bloodUnitService.expireBloodUnitService(
       hospitalId,
       bloodUnitId,
+    );
+
+    logger.info(
+      {
+        event: "blood_unit.expired",
+        requestId: res.locals.requestId,
+        bloodUnitId,
+        hospitalId,
+      },
+      "BLOOD UNIT EXPIRED",
     );
 
     return res.status(200).json({

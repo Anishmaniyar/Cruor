@@ -1,4 +1,5 @@
 import asyncHandler from "../../utils/asyncHandler.js";
+import { logger } from "../../utils/logger.js";
 import * as bloodRequestService from "./bloodRequest.service.js";
 
 // ─────────────────────────────────────────────
@@ -11,6 +12,16 @@ export const createBloodRequestData = asyncHandler(async (req, res, next) => {
   const bloodRequestData = await bloodRequestService.createBloodRequestService(
     hospitalId,
     req.body,
+  );
+
+  logger.info(
+    {
+      event: "blood_request.created",
+      requestId: res.locals.requestId,
+      bloodRequestId: bloodRequestData.id,
+      hospitalId,
+    },
+    "BLOOD REQUEST CREATED",
   );
 
   return res.status(201).json({
@@ -106,6 +117,16 @@ export const acceptBloodRequest = asyncHandler(async (req, res, next) => {
     requestId,
   );
 
+  logger.info(
+    {
+      event: "blood_request.response_accepted",
+      requestId: res.locals.requestId,
+      bloodRequestId: requestId,
+      hospitalId,
+    },
+    "BLOOD REQUEST ACCEPTED",
+  );
+
   return res.status(200).json({
     status: "success",
     data: response,
@@ -120,6 +141,16 @@ export const rejectBloodRequest = asyncHandler(async (req, res, next) => {
   const response = await bloodRequestService.rejectBloodRequestService(
     hospitalId,
     requestId,
+  );
+
+  logger.info(
+    {
+      event: "blood_request.response_rejected",
+      requestId: res.locals.requestId,
+      bloodRequestId: requestId,
+      hospitalId,
+    },
+    "BLOOD REQUEST REJECTED",
   );
 
   return res.status(200).json({
@@ -138,6 +169,16 @@ export const cancelBloodRequest = asyncHandler(async (req, res, next) => {
     requestId,
   );
 
+  logger.info(
+    {
+      event: "blood_request.cancelled",
+      requestId: res.locals.requestId,
+      bloodRequestId: requestId,
+      hospitalId,
+    },
+    "BLOOD REQUEST CANCELLED",
+  );
+
   return res.status(200).json({
     status: "success",
     data: bloodRequest,
@@ -153,6 +194,17 @@ export const selectOffer = asyncHandler(async (req, res, next) => {
     hospitalId,
     requestId,
     responseId,
+  );
+
+  logger.info(
+    {
+      event: "blood_request.offer_selected",
+      requestId: res.locals.requestId,
+      bloodRequestId: requestId,
+      responseId,
+      hospitalId,
+    },
+    "BLOOD REQUEST OFFER SELECTED",
   );
 
   return res.status(200).json({

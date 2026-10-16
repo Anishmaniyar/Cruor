@@ -1,5 +1,6 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 import AppError from "../../utils/appError.js";
+import { logger } from "../../utils/logger.js";
 import * as hospitalService from "./hospital.service.js";
 
 export const getHospitals = asyncHandler(async (req, res, next) => {
@@ -44,6 +45,15 @@ export const updateHospital = asyncHandler(async (req, res, next) => {
     name,
     phoneNo,
   });
+
+  logger.info(
+    {
+      event: "hospital.updated",
+      requestId: res.locals.requestId,
+      hospitalId: id,
+    },
+    "HOSPITAL UPDATED",
+  );
 
   return res.status(200).json({
     status: "success",

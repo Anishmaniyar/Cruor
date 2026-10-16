@@ -1,5 +1,6 @@
 import * as appointmentRepository from "./appointment.repository.js";
 import AppError from "../../utils/appError.js";
+import { logger } from "../../utils/logger.js";
 import * as NotificationService from "../notifications/notification.service.js";
 import { NotificationType } from "../notifications/notification.constants.js";
 
@@ -281,23 +282,46 @@ export const sendAppointmentReminderService = async () => {
   const upcomingAppointments =
     await appointmentRepository.findUpcomingAppointments(now, next24Hours);
 
+  // One line per batch, not per appointment — hot loop would spam scheduler logs.
+  let remindersSent = 0;
   for (const appointment of upcomingAppointments) {
-    await NotificationService.send({
-      type: NotificationType.REMINDER,
+    try {
+      await NotificationService.send({
+        type: NotificationType.REMINDER,
 
-      recipient: {
-        userId: appointment.userId,
-      },
+        recipient: {
+          userId: appointment.userId,
+        },
 
-      payload: {
-        hospitalName: appointment.hospital.name,
-        appointmentDate: appointment.appointmentDate,
-        appointmentTime: appointment.appointmentTime,
-      },
-    });
+        payload: {
+          hospitalName: appointment.hospital.name,
+          appointmentDate: appointment.appointmentDate,
+          appointmentTime: appointment.appointmentTime,
+        },
+      });
 
-    await appointmentRepository.markAppointmentReminderSent(appointment.id);
+      await appointmentRepository.markAppointmentReminderSent(appointment.id);
+      remindersSent += 1;
+    } catch (error) {
+      logger.error(
+        {
+          event: "scheduler.reminder_failed",
+          appointmentId: appointment.id,
+          error,
+        },
+        "APPOINTMENT REMINDER FAILED",
+      );
+    }
   }
+
+  logger.info(
+    {
+      event: "scheduler.appointment_reminders_sent",
+      checked: upcomingAppointments.length,
+      remindersSent,
+    },
+    "APPOINTMENT REMINDERS SENT",
+  );
 };
 
 export const getMyAppointmentsHospitalService = async (hospitalId) => {

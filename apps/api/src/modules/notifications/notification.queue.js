@@ -18,14 +18,16 @@
 // notification.service.js can keep calling `.add()` without Redis running:
 // the job is accepted and dropped instead of throwing. Warns once per process
 // so a bulk send does not flood the logs.
+import { logger } from "../../utils/logger.js";
+
 let hasWarned = false;
 
 const dropJob = (jobName) => {
   if (!hasWarned) {
     hasWarned = true;
-    console.warn(
-      `⚠️  REDIS DISABLED: "${jobName}" was accepted but NOT queued. ` +
-        "Notification jobs will not be processed until Redis is re-enabled.",
+    logger.warn(
+      { event: "queue.redis_disabled", jobName },
+      "QUEUE REDIS DISABLED JOB SKIPPED",
     );
   }
   return null;

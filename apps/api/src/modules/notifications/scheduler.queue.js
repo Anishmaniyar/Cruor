@@ -25,12 +25,14 @@
 // is swallowed by that file's `.catch()`, meaning only `inventoryExpiryJob` was
 // ever registered. Fix those two calls (they look like `upsertJobScheduler`)
 // before re-enabling Redis. The method is stubbed below so nothing throws now.
+import { logger } from "../../utils/logger.js";
+
 const warnOnce = () => {
   if (warnOnce.warned) return;
   warnOnce.warned = true;
-  console.warn(
-    "⚠️  REDIS DISABLED: scheduled jobs are NOT registered. " +
-      "Cron jobs (inventory expiry, appointment/eligibility reminders) are inactive.",
+  logger.warn(
+    { event: "scheduler.redis_disabled" },
+    "SCHEDULER REDIS DISABLED",
   );
 };
 

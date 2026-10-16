@@ -1,6 +1,7 @@
-import dotenv from "dotenv";
 import app from "./app.js";
 import prisma from "./db.js";
+import { config } from "./config/env.js";
+import { logger } from "./utils/logger.js";
 
 // REDIS DISABLED - re-enable when Redis is configured
 // import redisClient from "./config/redis.js";
@@ -16,59 +17,61 @@ import prisma from "./db.js";
 // REDIS DISABLED - re-enable when Redis is configured
 // import { notificationQueue } from "./modules/notifications/notification.queue.js";
 
-dotenv.config();
-
-const PORT = process.env.PORT || 3000;
+const PORT = process.env.PORT ? Number(process.env.PORT) : config.server.port;
 
 // Without these, a rejected promise or an uncaught throw kills the process and
 // the deployment log shows nothing useful about why it died.
 process.on("unhandledRejection", (reason) => {
-  console.error("[fatal] Unhandled promise rejection:", reason);
+  logger.error(
+    { event: "server.unhandled_rejection", error: reason },
+    "UNHANDLED REJECTION",
+  );
 });
 
 process.on("uncaughtException", (error) => {
   // An uncaught exception leaves the process in an unknown state, so report it
   // and exit - the platform then restarts a healthy instance.
-  console.error("[fatal] Uncaught exception, exiting:", error);
+  logger.error(
+    { event: "server.uncaught_exception", error },
+    "UNCAUGHT EXCEPTION",
+  );
   process.exit(1);
 });
 
 async function startServer() {
   try {
-    console.log(
-      `[boot] Starting backend - NODE_ENV=${process.env.NODE_ENV ?? "development"} PORT=${PORT}`,
+    logger.info(
+      {
+        event: "server.started",
+        port: PORT,
+        env: config.env,
+        databaseUrlSet: Boolean(process.env.DATABASE_URL),
+      },
+      "SERVER STARTED",
     );
-    // Only whether the variable is present is logged - never its value, since
-    // DATABASE_URL contains credentials.
-    console.log(
-      `[boot] DATABASE_URL is ${process.env.DATABASE_URL ? "set" : "MISSING"}`,
-    );
-    console.log(
-      "[boot] API mounted at /api/v1 - health check: GET /api/v1/health",
+    logger.info(
+      { event: "server.routes_mounted", basePath: "/api/v1" },
+      "API MOUNTED",
     );
 
-    console.log("Connecting to Neon PostgreSQL database...");
     await prisma.$connect();
-    console.log("Successfully connected to Neon DB via Prisma Client.");
+    logger.info({ event: "db.connected" }, "DB CONNECTED");
 
     const server = app.listen(PORT, async () => {
-      console.log(
-        `🚀 Server smoothly running on port ${PORT} - ready to accept requests`,
-      );
+      logger.info({ event: "server.listening", port: PORT }, "SERVER LISTENING");
     });
 
     const gracefulShutdown = async (signal) => {
-      console.log(`\nReceived ${signal}. Shutting down backend gracefully...`);
+      logger.info({ event: "server.stopping", signal }, "SERVER STOPPING");
 
       server.close(async () => {
-        console.log("HTTP server closed.");
+        logger.info({ event: "server.http_closed", signal }, "HTTP SERVER CLOSED");
 
         await prisma.$disconnect();
-        console.log("Database connections closed.");
+        logger.info({ event: "server.stopped", signal }, "SERVER STOPPED");
 
         // REDIS DISABLED - re-enable when Redis is configured
         // await redisClient.quit();
-        // console.log("Redis connection closed.");
 
         process.exit(0);
       });
@@ -77,7 +80,7 @@ async function startServer() {
     process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
     process.on("SIGINT", () => gracefulShutdown("SIGINT"));
   } catch (error) {
-    console.error("CRITICAL ERROR: Failed to start the backend system:", error);
+    logger.error({ event: "server.start_failed", error }, "SERVER START FAILED");
     await prisma.$disconnect();
     process.exit(1);
   }

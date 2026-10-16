@@ -3,6 +3,7 @@ import { NotificationRegistry } from "./notification.registry.js";
 import * as NotificationRepository from "./notification.repository.js";
 import { notificationQueue } from "./notification.queue.js";
 import AppError from "../../utils/appError.js";
+import { logger } from "../../utils/logger.js";
 
 export const send = async (data) => {
   const { type, recipient, payload } = data;
@@ -31,10 +32,31 @@ export const send = async (data) => {
   // The notification row above is still written to Postgres; only the queue
   // dispatch is skipped. notification.queue.js exports a no-op stand-in, so
   // this resolves without Redis and without breaking the caller.
-  await notificationQueue.add("sendNotificationJob", {
-    notification: createNotification,
-    recipient,
-  });
+  try {
+    await notificationQueue.add("sendNotificationJob", {
+      notification: createNotification,
+      recipient,
+    });
+  } catch (error) {
+    logger.error(
+      {
+        event: "notification.queue_failed",
+        notificationId: createNotification.id,
+        type,
+      },
+      "NOTIFICATION QUEUE FAILED",
+    );
+    throw error;
+  }
+
+  logger.info(
+    {
+      event: "notification.queued",
+      notificationId: createNotification.id,
+      type,
+    },
+    "NOTIFICATION QUEUED",
+  );
 
   return createNotification;
 };
@@ -82,6 +104,14 @@ export const sendBulk = async (type, recipients, payload) => {
   });
 
   const notifications = await Promise.all(originalPromises);
+
+  // One line per batch, not per recipient — otherwise a bulk send spams 1000s
+  // lines/min. Per-recipient failures already surface via notification.send
+  // path / central error handler with requestId correlation.
+  logger.info(
+    { event: "notification.batch_queued", type, count: notifications.length },
+    "NOTIFICATION BATCH QUEUED",
+  );
 
   return notifications;
 };

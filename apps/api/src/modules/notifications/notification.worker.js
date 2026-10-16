@@ -1,19 +1,27 @@
 // REDIS DISABLED - re-enable when Redis is configured
 // import { Worker } from "bullmq";
 // import { redisConnection } from "../../config/redis.js";
+import { logger } from "../../utils/logger.js";
 
 const sendEmail = async (recipient, title, message) => {
-  console.log(`📧 Sending email to ${recipient.email ?? "Unknown User"}`);
+  logger.debug(
+    { event: "notification.channel_attempt", channel: "email" },
+    "NOTIFICATION CHANNEL ATTEMPT",
+  );
 };
 
 const sendPushNotification = async (recipient, title, message) => {
-  console.log(
-    `📱 Sending push notification to ${recipient.userId ?? "Unknown User"}`,
+  logger.debug(
+    { event: "notification.channel_attempt", channel: "push" },
+    "NOTIFICATION CHANNEL ATTEMPT",
   );
 };
 
 const sendSMS = async (recipient, message) => {
-  console.log(`💬 Sending SMS to ${recipient.phone ?? "Unknown User"}`);
+  logger.debug(
+    { event: "notification.channel_attempt", channel: "sms" },
+    "NOTIFICATION CHANNEL ATTEMPT",
+  );
 };
 
 // REDIS DISABLED - re-enable when Redis is configured

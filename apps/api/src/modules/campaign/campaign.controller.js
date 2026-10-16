@@ -1,4 +1,5 @@
 import asyncHandler from "../../utils/asyncHandler.js";
+import { logger } from "../../utils/logger.js";
 import * as campaignService from "./campaign.service.js";
 
 export const createCampaign = asyncHandler(async (req, res) => {
@@ -12,6 +13,16 @@ export const createCampaign = asyncHandler(async (req, res) => {
   const campaign = await campaignService.createCampaignService(
     hospitalId,
     campaignData,
+  );
+
+  logger.info(
+    {
+      event: "campaign.created",
+      requestId: res.locals.requestId,
+      campaignId: campaign.id,
+      hospitalId,
+    },
+    "CAMPAIGN CREATED",
   );
 
   return res.status(201).json({
@@ -33,6 +44,16 @@ export const updateCampaign = asyncHandler(async (req, res) => {
     hospitalId,
     campaignId,
     campaignData,
+  );
+
+  logger.info(
+    {
+      event: "campaign.updated",
+      requestId: res.locals.requestId,
+      campaignId: campaign.id,
+      hospitalId,
+    },
+    "CAMPAIGN UPDATED",
   );
 
   return res.status(200).json({
@@ -92,6 +113,17 @@ export const registerCampaign = asyncHandler(async (req, res) => {
     campaignId,
   );
 
+  logger.info(
+    {
+      event: "campaign.registration_created",
+      requestId: res.locals.requestId,
+      registrationId: campaignRegistration.id,
+      campaignId,
+      userId,
+    },
+    "CAMPAIGN REGISTRATION CREATED",
+  );
+
   return res.status(200).json({
     status: "success",
     data: campaignRegistration,
@@ -106,6 +138,16 @@ export const cancelRegistration = asyncHandler(async (req, res) => {
   const cancelRegistration = await campaignService.cancelRegistrationService(
     userId,
     campaignId,
+  );
+
+  logger.info(
+    {
+      event: "campaign.registration_cancelled",
+      requestId: res.locals.requestId,
+      campaignId,
+      userId,
+    },
+    "CAMPAIGN REGISTRATION CANCELLED",
   );
 
   return res.status(200).json({

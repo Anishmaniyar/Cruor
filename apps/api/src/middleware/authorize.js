@@ -2,6 +2,7 @@ import jwt from "jsonwebtoken";
 import AppError from "../utils/appError.js";
 import asyncHandler from "../utils/asyncHandler.js";
 import prisma from "../db.js";
+import { logger } from "../utils/logger.js";
 
 export const verifyHospital = async (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -9,17 +10,30 @@ export const verifyHospital = async (req, res, next) => {
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
     // Logged so a 401 explains itself in the deployed logs. The token value is
     // never logged.
-    console.warn(
-      `[auth:hospital] 401 ${req.method} ${req.originalUrl} - no Bearer token sent ` +
-        `(origin=${req.headers.origin ?? "-"})`,
+    logger.warn(
+      {
+        event: "auth.unauthorized",
+        requestId: res.locals.requestId,
+        method: req.method,
+        path: req.originalUrl,
+        reason: "missing_bearer_token",
+      },
+      "AUTH UNAUTHORIZED",
     );
     return res.status(401).json({ message: "Unauthorized: No token provided" });
   }
 
   const token = authHeader.split(" ")[1];
   if (!token) {
-    console.warn(
-      `[auth:hospital] 401 ${req.method} ${req.originalUrl} - Bearer prefix with no token`,
+    logger.warn(
+      {
+        event: "auth.unauthorized",
+        requestId: res.locals.requestId,
+        method: req.method,
+        path: req.originalUrl,
+        reason: "empty_bearer_token",
+      },
+      "AUTH UNAUTHORIZED",
     );
     return res.status(401).json({ message: "Unauthorized: Token missing" });
   }
@@ -33,8 +47,15 @@ export const verifyHospital = async (req, res, next) => {
     });
 
     if (!currentHospital) {
-      console.warn(
-        `[auth:hospital] 401 ${req.method} ${req.originalUrl} - token is valid but hospital ${decoded.id} no longer exists`,
+      logger.warn(
+        {
+          event: "auth.unauthorized",
+          requestId: res.locals.requestId,
+          method: req.method,
+          path: req.originalUrl,
+          reason: "hospital_deleted",
+        },
+        "AUTH UNAUTHORIZED",
       );
       return next(
         new AppError(
@@ -49,15 +70,29 @@ export const verifyHospital = async (req, res, next) => {
   } catch (error) {
     // Explicitly handle token issues without a 500 crash
     if (error.name === "TokenExpiredError") {
-      console.warn(
-        `[auth:hospital] 401 ${req.method} ${req.originalUrl} - access token expired`,
+      logger.warn(
+        {
+          event: "auth.unauthorized",
+          requestId: res.locals.requestId,
+          method: req.method,
+          path: req.originalUrl,
+          reason: "token_expired",
+        },
+        "AUTH UNAUTHORIZED",
       );
       return res
         .status(401)
         .json({ message: "Unauthorized: Token has expired" });
     }
-    console.warn(
-      `[auth:hospital] 401 ${req.method} ${req.originalUrl} - invalid token: ${error.message}`,
+    logger.warn(
+      {
+        event: "auth.unauthorized",
+        requestId: res.locals.requestId,
+        method: req.method,
+        path: req.originalUrl,
+        reason: "invalid_token",
+      },
+      "AUTH UNAUTHORIZED",
     );
     return res.status(401).json({ message: "Unauthorized: Invalid token" });
   }

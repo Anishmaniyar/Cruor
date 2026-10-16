@@ -1,4 +1,5 @@
 import asyncHandler from "../../utils/asyncHandler.js";
+import { logger } from "../../utils/logger.js";
 import {
   checkEligibilityService,
   submitScreeningService,
@@ -20,9 +21,16 @@ export const healthScreening = asyncHandler(async (req, res, next) => {
   const userId = req.user.id;
   const screeningData = req.body;
 
-  const response = await EligibilityService.submitScreeningService(
-    userId,
-    screeningData,
+  const response = await submitScreeningService(userId, screeningData);
+
+  logger.info(
+    {
+      event: "eligibility.screening_submitted",
+      requestId: res.locals.requestId,
+      userId,
+      eligible: response.eligible,
+    },
+    "ELIGIBILITY SCREENING SUBMITTED",
   );
 
   return res.status(200).json({

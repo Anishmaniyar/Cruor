@@ -1,8 +1,9 @@
 import express from "express";
-import morgan from "morgan";
 import cookieParser from "cookie-parser";
-import rootRouter from "./routes/index.js";
 import cors from "cors";
+import rootRouter from "./routes/index.js";
+import { requestLogger } from "./middleware/requestLogger.js";
+import { logger } from "./utils/logger.js";
 
 const app = express();
 
@@ -13,59 +14,11 @@ const app = express();
 app.set("etag", false);
 
 /* ────────────────────────────────────────────────────────────────────────────
- * Request logging
- *
- * morgan's built-in "dev" format emits ANSI colour codes. Render's log view is
- * plain text, so those codes show up as raw escape sequences and the lines are
- * hard to read. This custom format is a single line with no colours in
- * production, and colour is only applied when stdout is an interactive
- * terminal (i.e. when running locally).
- *
- * The line is printed on response finish, which means `req.user` / `req.hospital`
- * set by the auth middlewares are already available and can be logged.
- * ──────────────────────────────────────────────────────────────────────────── */
-
-const useColour = process.stdout.isTTY === true;
-
-const colour = (code, text) =>
-  useColour ? `\u001b[${code}m${text}\u001b[0m` : text;
-
-morgan.token("actor", (req) => {
-  if (req.user?.id) return `user=${req.user.id}`;
-  if (req.hospital?.id) return `hospital=${req.hospital.id}`;
-  return "actor=anonymous";
-});
-
-app.use(
-  morgan((tokens, req, res) => {
-    const status = Number(tokens.status(req, res)) || 0;
-
-    // 5xx red, 4xx yellow, everything else green (only when colour is enabled).
-    const statusColour = status >= 500 ? 31 : status >= 400 ? 33 : 32;
-
-    return [
-      new Date().toISOString(),
-      tokens.method(req, res),
-      tokens.url(req, res),
-      colour(statusColour, tokens.status(req, res)),
-      `${tokens["response-time"](req, res)}ms`,
-      `origin=${req.headers.origin ?? "-"}`,
-      tokens.actor(req, res),
-    ].join(" ");
-  }),
-);
-
-/* ────────────────────────────────────────────────────────────────────────────
  * CORS
  *
  * Origins come from the CORS_ORIGINS env var (comma separated) so a new
  * deployment URL does not require a code change. The defaults below keep local
  * development and the current production frontend working.
- *
- * A blocked origin is logged explicitly: `cors` refuses silently by default,
- * which is the single most common cause of "it works locally but the deployed
- * frontend cannot reach the API" — the request appears in the log with an
- * unexplained failure and nothing says the origin was rejected.
  * ──────────────────────────────────────────────────────────────────────────── */
 
 const DEFAULT_ALLOWED_ORIGINS = [
@@ -83,10 +36,10 @@ const allowedOrigins = [
   ...new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins]),
 ];
 
-console.log(`[cors] Allowed origins: ${allowedOrigins.join(", ")}`);
-if (envOrigins.length > 0) {
-  console.log(`[cors] Added from CORS_ORIGINS env var: ${envOrigins.join(", ")}`);
-}
+logger.info(
+  { event: "cors.allowed_origins", origins: allowedOrigins },
+  "CORS ALLOWED ORIGINS",
+);
 
 app.use(
   cors({
@@ -97,10 +50,13 @@ app.use(
 
       if (allowedOrigins.includes(origin)) return callback(null, true);
 
-      console.warn(
-        `[cors] BLOCKED origin "${origin}" - this request will fail in the browser. ` +
-          `Allowed: ${allowedOrigins.join(", ")}. ` +
-          `Add the origin to the CORS_ORIGINS env var (comma separated) if it is your frontend.`,
+      logger.warn(
+        {
+          event: "cors.blocked_origin",
+          origin,
+          allowedOrigins,
+        },
+        "CORS BLOCKED ORIGIN",
       );
 
       // Reject by omitting the headers rather than throwing, so the request
@@ -113,6 +69,11 @@ app.use(
 
 app.use(express.json());
 app.use(cookieParser());
+
+// requestLogger before routes: every request gets requestId + X-Request-ID
+// and a single http.request.completed line on finish. Controllers therefore
+// never log reads — only state-changing writes log with res.locals.requestId.
+app.use(requestLogger);
 
 // Never let the browser cache API responses.
 app.use("/api/v1", (req, res, next) => {
@@ -130,14 +91,35 @@ app.use((req, res, next) => {
 });
 
 app.use((err, req, res, next) => {
-  console.log(
-    `\n========== ERROR ${req.method} ${req.originalUrl} ==========`,
-  );
-  console.error(err);
-  console.error(err.stack);
-  console.log("===========================\n");
-
+  const requestId = res.locals.requestId;
   const statusCode = err.statusCode || 500;
+
+  if (err.isOperational || statusCode < 500) {
+    logger.warn(
+      {
+        event: "http.operational_error",
+        requestId,
+        method: req.method,
+        path: req.originalUrl,
+        statusCode,
+        error: err.message,
+      },
+      "HTTP OPERATIONAL ERROR",
+    );
+  } else {
+    logger.error(
+      {
+        event: "http.unhandled_error",
+        requestId,
+        method: req.method,
+        path: req.originalUrl,
+        statusCode,
+        error: err,
+      },
+      "HTTP UNHANDLED ERROR",
+    );
+  }
+
   const status = err.status || "error";
 
   res.status(statusCode).json({

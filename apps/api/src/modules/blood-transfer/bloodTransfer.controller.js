@@ -1,4 +1,5 @@
 import { asyncHandler } from "../../utils/asyncHandler.js";
+import { logger } from "../../utils/logger.js";
 import * as BloodTransferService from "./bloodTransfer.service.js";
 
 export const createBloodTransfer = asyncHandler(async (req, res) => {
@@ -8,6 +9,16 @@ export const createBloodTransfer = asyncHandler(async (req, res) => {
   const transfer = await BloodTransferService.createBloodTransferService(
     senderHospitalId,
     requestId,
+  );
+
+  logger.info(
+    {
+      event: "blood_transfer.created",
+      requestId: res.locals.requestId,
+      transferId: transfer.id,
+      senderHospitalId,
+    },
+    "BLOOD TRANSFER CREATED",
   );
 
   return res.status(201).json({
@@ -67,6 +78,16 @@ export const cancelTransfer = asyncHandler(async (req, res) => {
     transferId,
   );
 
+  logger.info(
+    {
+      event: "blood_transfer.cancelled",
+      requestId: res.locals.requestId,
+      transferId: transfer.id,
+      hospitalId,
+    },
+    "BLOOD TRANSFER CANCELLED",
+  );
+
   return res.status(200).json({
     status: "success",
     data: transfer,
@@ -81,6 +102,16 @@ export const createBloodTransferController = asyncHandler(async (req, res) => {
   const transfer = await BloodTransferService.createBloodTransferService(
     sourceHospitalId,
     transferData,
+  );
+
+  logger.info(
+    {
+      event: "blood_transfer.created",
+      requestId: res.locals.requestId,
+      transferId: transfer.id,
+      sourceHospitalId,
+    },
+    "BLOOD TRANSFER CREATED",
   );
 
   return res.status(201).json({
@@ -141,6 +172,17 @@ export const updateTransferStatusController = asyncHandler(async (req, res) => {
     hospitalId,
     transferId,
     status,
+  );
+
+  logger.info(
+    {
+      event: "blood_transfer.status_updated",
+      requestId: res.locals.requestId,
+      transferId: transfer.id,
+      hospitalId,
+      status,
+    },
+    "BLOOD TRANSFER STATUS UPDATED",
   );
 
   return res.status(200).json({

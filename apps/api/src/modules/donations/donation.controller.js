@@ -1,4 +1,5 @@
 import asyncHandler from "../../utils/asyncHandler.js";
+import { logger } from "../../utils/logger.js";
 import * as DonationService from "./donation.service.js";
 import * as DonationRepository from "./donation.repository.js";
 
@@ -10,6 +11,17 @@ export const donationAppointment = asyncHandler(async (req, res, next) => {
     appointmentId,
     hospitalId,
     req.body,
+  );
+
+  logger.info(
+    {
+      event: "donation.created",
+      requestId: res.locals.requestId,
+      donationId: donation.id,
+      appointmentId,
+      hospitalId,
+    },
+    "DONATION CREATED",
   );
 
   return res.status(201).json({
@@ -29,6 +41,17 @@ export const donationCampaign = asyncHandler(async (req, res, next) => {
     hospitalId,
     registrationId,
     req.body,
+  );
+
+  logger.info(
+    {
+      event: "donation.created",
+      requestId: res.locals.requestId,
+      donationId: donation.id,
+      registrationId,
+      hospitalId,
+    },
+    "DONATION CREATED",
   );
   return res.status(201).json({
     status: "success",
@@ -98,6 +121,16 @@ export const rejectDonationController = asyncHandler(async (req, res, next) => {
     hospitalId,
   );
 
+  logger.info(
+    {
+      event: "donation.rejected",
+      requestId: res.locals.requestId,
+      donationId,
+      hospitalId,
+    },
+    "DONATION REJECTED",
+  );
+
   return res.status(200).json({
     status: "success",
     message: "Donation rejected successfully",
@@ -114,6 +147,16 @@ export const completeDonationController = asyncHandler(
     const comDonation = await DonationService.completeDonationService(
       donationId,
       hospitalId,
+    );
+
+    logger.info(
+      {
+        event: "donation.completed",
+        requestId: res.locals.requestId,
+        donationId,
+        hospitalId,
+      },
+      "DONATION COMPLETED",
     );
 
     return res.status(200).json({

@@ -1,5 +1,6 @@
 import AppError from "../../utils/appError.js";
 import asyncHandler from "../../utils/asyncHandler.js";
+import { logger } from "../../utils/logger.js";
 import * as appointmentService from "./appointment.service.js";
 
 export const bookAppointment = asyncHandler(async (req, res, next) => {
@@ -12,6 +13,17 @@ export const bookAppointment = asyncHandler(async (req, res, next) => {
     appointmentDate,
     appointmentTime,
   });
+
+  logger.info(
+    {
+      event: "appointment.booked",
+      requestId: res.locals.requestId,
+      appointmentId: appointment.id,
+      userId,
+      hospitalId,
+    },
+    "APPOINTMENT BOOKED",
+  );
 
   return res.status(201).json({
     status: "success",
@@ -72,6 +84,15 @@ export const cancelAppointment = asyncHandler(async (req, res, next) => {
     role,
   );
 
+  logger.info(
+    {
+      event: "appointment.cancelled",
+      requestId: res.locals.requestId,
+      appointmentId: appointment.id,
+    },
+    "APPOINTMENT CANCELLED",
+  );
+
   return res.status(200).json({
     status: "success",
     message: "Appointment cancelled successfully",
@@ -88,6 +109,16 @@ export const confirmAppointment = asyncHandler(async (req, res, next) => {
   const appointment = await appointmentService.confirmAppointmentService(
     appointmentId,
     hospitalId,
+  );
+
+  logger.info(
+    {
+      event: "appointment.confirmed",
+      requestId: res.locals.requestId,
+      appointmentId: appointment.id,
+      hospitalId,
+    },
+    "APPOINTMENT CONFIRMED",
   );
 
   return res.status(200).json({
@@ -108,6 +139,16 @@ export const markNoShow = asyncHandler(async (req, res, next) => {
     hospitalId,
   );
 
+  logger.info(
+    {
+      event: "appointment.no_show",
+      requestId: res.locals.requestId,
+      appointmentId: appointment.id,
+      hospitalId,
+    },
+    "APPOINTMENT NO SHOW",
+  );
+
   return res.status(200).json({
     status: "success",
     message: "Appointment marked as No Show successfully",
@@ -124,6 +165,16 @@ export const completeAppointment = asyncHandler(async (req, res, next) => {
   const appointment = await appointmentService.completeAppointmentService(
     appointmentId,
     hospitalId,
+  );
+
+  logger.info(
+    {
+      event: "appointment.completed",
+      requestId: res.locals.requestId,
+      appointmentId: appointment.id,
+      hospitalId,
+    },
+    "APPOINTMENT COMPLETED",
   );
 
   return res.status(200).json({

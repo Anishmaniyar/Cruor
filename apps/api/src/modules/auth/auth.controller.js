@@ -6,6 +6,7 @@ import * as NotificationService from "../notifications/notification.service.js";
 import { NotificationType } from "../notifications/notification.constants.js";
 import prisma from "../../db.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
+import { logger } from "../../utils/logger.js";
 
 export const registerUser = asyncHandler(async (req, res, next) => {
   const { name, email, password, phoneNo, gender, dateOfBirth, bloodGroup } =
@@ -74,6 +75,11 @@ export const registerUser = asyncHandler(async (req, res, next) => {
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
+  logger.info(
+    { event: "auth.user_registered", requestId: res.locals.requestId, userId: user.id },
+    "USER REGISTERED",
+  );
+
   return res.status(201).json({
     status: "success",
     message: "User registered successfully",
@@ -125,6 +131,11 @@ export const loginUser = asyncHandler(async (req, res, next) => {
     sameSite: "none",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
+
+  logger.info(
+    { event: "auth.user_login", requestId: res.locals.requestId, userId: user.id },
+    "USER LOGIN",
+  );
 
   return res.status(200).json({
     status: "success",
@@ -247,6 +258,11 @@ export const changePassword = asyncHandler(async (req, res, next) => {
     data: { passwordHash: newHashedPassword },
   });
 
+  logger.info(
+    { event: "auth.password_changed", requestId: res.locals.requestId, userId: user.id },
+    "USER PASSWORD CHANGED",
+  );
+
   // await NotificationService.send({
   //   type: NotificationType.PASSWORD_CHANGED,
   //   recipient: {
@@ -346,6 +362,15 @@ export const registerHospital = asyncHandler(async (req, res, next) => {
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 
+  logger.info(
+    {
+      event: "auth.hospital_registered",
+      requestId: res.locals.requestId,
+      hospitalId: newHospital.id,
+    },
+    "HOSPITAL REGISTERED",
+  );
+
   // 6. Return response safely
   return res.status(201).json({
     status: "success",
@@ -402,6 +427,15 @@ export const loginHospital = asyncHandler(async (req, res, next) => {
     sameSite: "none",
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
+
+  logger.info(
+    {
+      event: "auth.hospital_login",
+      requestId: res.locals.requestId,
+      hospitalId: hospitalExists.id,
+    },
+    "HOSPITAL LOGIN",
+  );
 
   return res.status(200).json({
     status: "success",
@@ -487,6 +521,15 @@ export const changeHospitalPassword = asyncHandler(async (req, res, next) => {
     where: { id: hospital.id },
     data: { passwordHash: newHashedPassword },
   });
+
+  logger.info(
+    {
+      event: "auth.hospital_password_changed",
+      requestId: res.locals.requestId,
+      hospitalId: hospital.id,
+    },
+    "HOSPITAL PASSWORD CHANGED",
+  );
 
   return res.status(200).json({
     status: "success",
