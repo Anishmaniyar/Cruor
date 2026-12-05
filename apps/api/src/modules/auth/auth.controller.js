@@ -7,6 +7,7 @@ import { NotificationType } from "../notifications/notification.constants.js";
 import prisma from "../../db.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { logger } from "../../utils/logger.js";
+import * as authService from "./auth.service.js";
 
 export const registerUser = asyncHandler(async (req, res, next) => {
   const { name, email, password, phoneNo, gender, dateOfBirth, bloodGroup } =
@@ -170,38 +171,8 @@ export const logoutUser = asyncHandler(async (req, res, next) => {
 });
 
 export const refreshAccessToken = asyncHandler(async (req, res, next) => {
-  const refreshToken = req.cookies.refreshToken;
-
-  if (!refreshToken) {
-    return next(new AppError("Unauthorized", 401));
-  }
-
-  const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
-
-  const user = await prisma.user.findUnique({
-    where: {
-      id: decoded.id,
-    },
-  });
-
-  if (!user) {
-    return next(new AppError("User not found", 401));
-  }
-
-  const accessToken = generateAccessToken(user);
-
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 15 * 60 * 1000,
-  });
-
-  return res.status(200).json({
-    status: "success",
-    message: "Access token refreshed",
-    data: { accessToken },
-  });
+  const result = await authService.refreshAccessToken(req, res, next);
+  if (result) return result;
 });
 
 export const getCurrentUser = asyncHandler(async (req, res, next) => {

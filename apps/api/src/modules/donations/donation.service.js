@@ -10,7 +10,26 @@ export const donationAppointmentService = async (
   appointmentId,
   hospitalId,
   donationData,
+  idempotencyKey,
 ) => {
+  // 1. Check idempotency key first
+  if (idempotencyKey) {
+    const existingKey = await DonationRepository.findIdempotencyKeyRepo(
+      idempotencyKey,
+    );
+
+    if (existingKey && existingKey.status !== "PENDING") {
+      // Return cached result for this idempotency key
+      return {
+        status: "success",
+        data: {
+          donation: existingKey.result,
+          cached: true,
+        },
+      };
+    }
+  }
+
   const appointmentExists =
     await DonationRepository.findAppointmentById(appointmentId);
 
@@ -45,6 +64,11 @@ export const donationAppointmentService = async (
   }
 
   return await prisma.$transaction(async (tx) => {
+    // 2. Create or update idempotency key status to IN_PROGRESS
+    if (idempotencyKey) {
+      await DonationRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
+    }
+
     const donation = await DonationRepository.createDonationRepo(tx, {
       ...donationData,
       appointmentId,
@@ -80,6 +104,15 @@ export const donationAppointmentService = async (
 
     await DonationRepository.updateAppointmentStatusRepo(tx, appointmentId);
 
+    // 3. Update idempotency key with result on successful completion
+    if (idempotencyKey) {
+      await DonationRepository.updateIdempotencyKeyRepo(
+        tx,
+        idempotencyKey,
+        { status: "COMPLETED", result: { id: donation.id, appointmentId } },
+        );
+    }
+
     // await NotificationService.send()
 
     return donation;
@@ -90,8 +123,27 @@ export const donationCampaignService = async (
   hospitalId,
   registrationId,
   donationData,
+  idempotencyKey,
 ) => {
-  // 1. Query CampaignRegistration table using registrationId
+  // 1. Check idempotency key first
+  if (idempotencyKey) {
+    const existingKey = await DonationRepository.findIdempotencyKeyRepo(
+      idempotencyKey,
+    );
+
+    if (existingKey && existingKey.status !== "PENDING") {
+      // Return cached result for this idempotency key
+      return {
+        status: "success",
+        data: {
+          donation: existingKey.result,
+          cached: true,
+        },
+      };
+    }
+  }
+
+  // 2. Query CampaignRegistration table using registrationId
   const registration =
     await CampaginRepository.findRegistrationById(registrationId);
 
@@ -99,7 +151,7 @@ export const donationCampaignService = async (
     throw new AppError("Campaign registration not found", 404);
   }
 
-  // 2. Check if registration status is still valid
+  // 3. Check if registration status is still valid
   if (registration.status !== "REGISTERED") {
     throw new AppError(
       "Campaign registration is already completed or cancelled",
@@ -107,11 +159,11 @@ export const donationCampaignService = async (
     );
   }
 
-  // 3. Extract campaignId and userId from the registration record
+  // 4. Extract campaignId and userId from the registration record
   const campaignId = registration.campaign.id;
   const userId = registration.userId;
 
-  // 4. Query Campaign table using campaignId to verify hospital ownership
+  // 5. Query Campaign table using campaignId to verify hospital ownership
   const hospitalOwnsCampaign = await CampaginRepository.findCampaignByHospital(
     hospitalId,
     campaignId,
@@ -121,7 +173,7 @@ export const donationCampaignService = async (
     throw new AppError("Hospital does not own this campaign", 403);
   }
 
-  // 5. Check if a donation already exists for this registration
+  // 6. Check if a donation already exists for this registration
   const existingDonation =
     await DonationRepository.existingCampaignDonationRepo(registrationId);
 
@@ -132,8 +184,12 @@ export const donationCampaignService = async (
     );
   }
 
-  // 6. Create donation and update registration status in a transaction
   return await prisma.$transaction(async (tx) => {
+    // 7. Create or update idempotency key status to IN_PROGRESS
+    if (idempotencyKey) {
+      await DonationRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
+    }
+
     const donation = await DonationRepository.createDonationRepo(tx, {
       ...donationData,
       campaignRegistrationId: registrationId,
@@ -167,12 +223,21 @@ export const donationCampaignService = async (
       });
     }
 
-    // 7. Update Campaign Registration Status to COMPLETED
+    // 8. Update Campaign Registration Status to COMPLETED
     await DonationRepository.updateCampaignRegistrationStatusRepo(
       tx,
       registrationId,
       "COMPLETED",
     );
+
+    // 9. Update idempotency key with result on successful completion
+    if (idempotencyKey) {
+      await DonationRepository.updateIdempotencyKeyRepo(
+        tx,
+        idempotencyKey,
+        { status: "COMPLETED", result: { id: donation.id, campaignRegistrationId } },
+      );
+    }
 
     return donation;
   });

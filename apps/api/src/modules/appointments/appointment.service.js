@@ -88,11 +88,11 @@ export const bookAppointmentService = async (data) => {
   return appointment;
 };
 
-export const getMyAppointmentsService = async (userId, role) => {
+export const getMyAppointmentsService = async (userId, role, page = 1, limit = 10, status) => {
   if (role === "HOSPITAL") {
-    return await appointmentRepository.findHospitalAppointments(userId);
+    return await appointmentRepository.findHospitalAppointmentsPaginated(userId, page, limit, status);
   }
-  return await appointmentRepository.findAppointments(userId);
+  return await appointmentRepository.findAppointmentsPaginated(userId, page, limit, status);
 };
 
 export const getAppointmentByIdService = async (id, actorId, role) => {
@@ -324,8 +324,8 @@ export const sendAppointmentReminderService = async () => {
   );
 };
 
-export const getMyAppointmentsHospitalService = async (hospitalId) => {
-  const data = await appointmentRepository.getHospitalAppointments(hospitalId);
+export const getMyAppointmentsHospitalService = async (hospitalId, page = 1, limit = 10, status) => {
+  const data = await appointmentRepository.getHospitalAppointmentsPaginated(hospitalId, page, limit, status);
 
   return data;
 };

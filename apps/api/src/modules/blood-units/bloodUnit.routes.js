@@ -8,13 +8,19 @@ import {
   expireBloodUnitPacketStatus,
 } from "./bloodUnit.controller.js";
 import { updateBloodUnitStatusSchema } from "./bloodUnit.validator.js";
+import { listBloodUnitsSchema } from "./bloodUnit.validator.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
 
 const router = Router();
 
-router.get("/hospital", verifyHospital, blooodUnitofHospital);
+router.get("/hospital", verifyHospital, bloodUnitInventory);
 
-router.get("/inventory", verifyHospital, bloodUnitInventory);
+router.get(
+  "/inventory",
+  verifyHospital,
+  validateRequest(listBloodUnitsSchema),
+  bloodUnitInventory,
+);
 
 router.get("/inventory/:id", verifyHospital, bloodUnitInventorybyId);
 

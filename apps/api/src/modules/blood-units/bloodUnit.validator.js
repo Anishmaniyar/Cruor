@@ -18,3 +18,16 @@ export const updateBloodUnitStatusSchema = z.object({
     ),
   }),
 });
+
+// 3. Pagination and filtering schema for listing blood units
+export const listBloodUnitsSchema = z.object({
+  query: z.object({
+    page: z.string().default("1").transform((val) => parseInt(val)),
+    limit: z
+      .string()
+      .default("10")
+      .transform((val) => Math.min(parseInt(val), 50)),
+    bloodGroup: z.string().optional(),
+    status: z.string().optional(),
+  }),
+});

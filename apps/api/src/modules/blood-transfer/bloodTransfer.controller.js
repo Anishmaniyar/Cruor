@@ -5,10 +5,12 @@ import * as BloodTransferService from "./bloodTransfer.service.js";
 export const createBloodTransfer = asyncHandler(async (req, res) => {
   const senderHospitalId = req.hospital.id;
   const requestId = req.params.requestId;
+  const idempotencyKey = req.headers["idempotency-key"];
 
   const transfer = await BloodTransferService.createBloodTransferService(
     senderHospitalId,
     requestId,
+    idempotencyKey ? idempotencyKey[0] : undefined,
   );
 
   logger.info(
@@ -17,9 +19,22 @@ export const createBloodTransfer = asyncHandler(async (req, res) => {
       requestId: res.locals.requestId,
       transferId: transfer.id,
       senderHospitalId,
+      idempotencyKey: idempotencyKey,
     },
     "BLOOD TRANSFER CREATED",
   );
+
+  // If cached result from idempotency key, return original result
+  if (transfer.cached) {
+    return res.status(200).json({
+      status: "success",
+      data: {
+        transfer: transfer.data.transfer,
+        cached: transfer.cached,
+      },
+      message: "Blood transfer created successfully (request replayed)",
+    });
+  }
 
   return res.status(201).json({
     status: "success",
@@ -98,10 +113,12 @@ export const cancelTransfer = asyncHandler(async (req, res) => {
 export const createBloodTransferController = asyncHandler(async (req, res) => {
   const sourceHospitalId = req.hospital.id;
   const transferData = req.validatedData;
+  const idempotencyKey = req.headers["idempotency-key"];
 
   const transfer = await BloodTransferService.createBloodTransferService(
     sourceHospitalId,
     transferData,
+    idempotencyKey ? idempotencyKey[0] : undefined,
   );
 
   logger.info(
@@ -110,9 +127,22 @@ export const createBloodTransferController = asyncHandler(async (req, res) => {
       requestId: res.locals.requestId,
       transferId: transfer.id,
       sourceHospitalId,
+      idempotencyKey: idempotencyKey,
     },
     "BLOOD TRANSFER CREATED",
   );
+
+  // If cached result from idempotency key, return original result
+  if (transfer.cached) {
+    return res.status(200).json({
+      status: "success",
+      data: {
+        transfer: transfer.data.transfer,
+        cached: transfer.cached,
+      },
+      message: "Blood transfer created successfully (request replayed)",
+    });
+  }
 
   return res.status(201).json({
     status: "success",

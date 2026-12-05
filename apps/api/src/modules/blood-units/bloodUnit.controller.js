@@ -20,14 +20,24 @@ export const blooodUnitofHospital = asyncHandler(async (req, res, next) => {
 
 export const bloodUnitInventory = asyncHandler(async (req, res, next) => {
   const hospitalId = req.hospital.id;
+  const { page, limit, bloodGroup, status } = req.query;
 
   const inventoryData =
-    await inventoryService.getHospitalInventoryService(hospitalId);
+    await inventoryService.getHospitalInventoryService(
+      hospitalId,
+      parseInt(page) || 1,
+      parseInt(limit) || 10,
+      bloodGroup,
+      status,
+    );
 
   return res.status(200).json({
     status: "success",
     data: {
-      inventoryData,
+      total: inventoryData.total,
+      page: parseInt(page) || 1,
+      limit: parseInt(limit) || 10,
+      inventoryData: inventoryData.inventoryData,
     },
     message: "Blood units data fetched successfully",
   });

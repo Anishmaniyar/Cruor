@@ -19,8 +19,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cruor",
+  title: {
+    default: "Cruor — Blood Donation Platform",
+    template: "%s | Cruor",
+  },
   description: "Blood Donation Platform — Every Drop Counts",
+  icons: {
+    icon: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({

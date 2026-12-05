@@ -24,6 +24,30 @@ export const findBloodUnitsofHospital = async (hospitalId) => {
   });
 };
 
+export const findHospitalInventoryPaginated = async (hospitalId, page, limit, bloodGroup, status) => {
+  const where = { hospitalId };
+  if (bloodGroup) {
+    where.bloodGroup = bloodGroup;
+  }
+  if (status) {
+    where.currentStatus = status;
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [inventoryData, total] = await prisma.$transaction([
+    prisma.bloodUnit.findMany({
+      where,
+      skip,
+      take: limit,
+      orderBy: { collectionDate: "desc" },
+    }),
+    prisma.bloodUnit.count({ where }),
+  ]);
+
+  return { inventoryData, total };
+};
+
 export const findBloodById = async (bloodUnitId) => {
   return await prisma.bloodUnit.findFirst({
     where: {
@@ -89,4 +113,55 @@ export const findBloodUnitByDonationRepo = async (tx, donationId) => {
       donationId: donationId,
     },
   });
+};
+
+export const findIdempotencyKeyRepo = async (tx, key) => {
+  return await tx.idempotencyKey.findFirst({
+    where: { key },
+  });
+};
+
+export const createIdempotencyKeyRepo = async (tx, key, status = "PENDING") => {
+  return await tx.idempotencyKey.create({
+    data: { key, status },
+  });
+};
+
+export const updateIdempotencyKeyRepo = async (tx, key, updates) => {
+  return await tx.idempotencyKey.update({
+    where: { key },
+    data: updates,
+  });
+};
+
+export const findAndReserveUnitsWithLockTxRepo = async (
+  tx,
+  hospitalId,
+  bloodGroup,
+  count,
+) => {
+  const units = await tx.bloodUnit.findMany({
+    where: {
+      hospitalId,
+      bloodGroup,
+      currentStatus: "AVAILABLE",
+    },
+    take: count,
+    lock: {
+      mode: "update",
+    },
+  });
+
+  if (units.length < count) {
+    return null;
+  }
+
+  await tx.bloodUnit.updateMany({
+    where: {
+      id: { in: units.map((u) => u.id) },
+    },
+    data: { currentStatus: "RESERVED" },
+  });
+
+  return units;
 };

@@ -2,20 +2,9 @@ import app from "./app.js";
 import prisma from "./db.js";
 import { config } from "./config/env.js";
 import { logger } from "./utils/logger.js";
-
-// REDIS DISABLED - re-enable when Redis is configured
-// import redisClient from "./config/redis.js";
-
-// REDIS DISABLED - re-enable when Redis is configured
-// The BullMQ workers and the cron scheduler registration all connect to Redis
-// on import. They are commented out so the process starts with no Redis
-// connection attempts. Re-import them together with the Redis client above.
-// import "./modules/notifications/notification.worker.js";
-// import "./modules/notifications/jobs/scheduler.js";
-// import "./modules/notifications/scheduler.worker.js";
-
-// REDIS DISABLED - re-enable when Redis is configured
-// import { notificationQueue } from "./modules/notifications/notification.queue.js";
+import "./config/redis.js";
+import "./modules/notifications/notification.worker.js";
+import "./modules/notifications/scheduler.worker.js";
 
 const PORT = process.env.PORT ? Number(process.env.PORT) : config.server.port;
 
@@ -70,9 +59,9 @@ async function startServer() {
         await prisma.$disconnect();
         logger.info({ event: "server.stopped", signal }, "SERVER STOPPED");
 
-        // REDIS DISABLED - re-enable when Redis is configured
-        // await redisClient.quit();
-
+        // Gracefully shut down BullMQ workers
+        // Note: In a real deployment, you'd import worker instances and call .close()
+        // For now, the process exit will stop the BullMQ worker polling
         process.exit(0);
       });
     };

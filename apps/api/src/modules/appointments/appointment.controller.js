@@ -37,18 +37,24 @@ export const bookAppointment = asyncHandler(async (req, res, next) => {
 export const getMyAppointments = asyncHandler(async (req, res, next) => {
   const userId = req.user.id;
   const role = req.user.role;
+  const { page, limit, status } = req.query;
 
   const appointments = await appointmentService.getMyAppointmentsService(
     userId,
     role,
+    parseInt(page) || 1,
+    parseInt(limit) || 10,
+    status,
   );
 
   return res.status(200).json({
     status: "success",
     message: "Appointments fetched successfully",
     data: {
-      total: appointments.length,
-      appointments,
+      total: appointments.total,
+      page: parseInt(page) || 1,
+      limit: parseInt(limit) || 10,
+      appointments: appointments.appointments,
     },
   });
 });
@@ -188,13 +194,25 @@ export const completeAppointment = asyncHandler(async (req, res, next) => {
 
 export const getHospitalAppointments = asyncHandler(async (req, res, next) => {
   const hospitalId = req.hospital.id;
+  const { page, limit, status } = req.query;
 
   const appointments =
-    await appointmentService.getMyAppointmentsHospitalService(hospitalId);
+    await appointmentService.getMyAppointmentsHospitalService(
+      hospitalId,
+      parseInt(page) || 1,
+      parseInt(limit) || 10,
+      status,
+    );
 
   return res.status(200).json({
-    message: "All appointments fetched successfully",
-    data: appointments,
+    status: "success",
+    message: "Appointments fetched successfully",
+    data: {
+      total: appointments.total,
+      page: parseInt(page) || 1,
+      limit: parseInt(limit) || 10,
+      appointments: appointments.appointments,
+    },
   });
 });
 

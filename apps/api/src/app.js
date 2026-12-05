@@ -4,6 +4,9 @@ import cors from "cors";
 import rootRouter from "./routes/index.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { logger } from "./utils/logger.js";
+import { metricsMiddleware, metricsHandler } from "./metrics.js";
+// Swagger documentation setup
+const swaggerDocument = require("../swagger.json");
 
 const app = express();
 
@@ -75,6 +78,24 @@ app.use(cookieParser());
 // never log reads — only state-changing writes log with res.locals.requestId.
 app.use(requestLogger);
 
+// ───── Prometheus metrics ─────
+app.use(metricsMiddleware);
+// Expose /metrics for Prometheus scrape
+app.get("/metrics", metricsHandler);
+
+// ───── Swagger UI ─────
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(undefined, {
+  swaggerOptions: {
+    url: "/api-docs-json",
+  },
+}));
+
+// Expose /api-docs-json for swagger json endpoint
+app.get("/api-docs-json", (_req, res) => {
+  res.set("Content-Type", "application/json");
+  res.send(require("./swagger.ts").default.apiInfo || {});
+});
+
 // Never let the browser cache API responses.
 app.use("/api/v1", (req, res, next) => {
   res.set("Cache-Control", "no-store");
@@ -126,6 +147,16 @@ app.use((err, req, res, next) => {
     status: status,
     message: err.message || "Something went wrong internal to the server.",
   });
+});
+
+// ───── Swagger UI ─────
+app.use("/api-docs", (req, res) => {
+  res.sendFile("swagger.json", { root: "./" });
+});
+
+// Expose the full OpenAPI spec at /api-docs-json
+app.get("/api-docs-json", (_req, res) => {
+  res.json(swaggerDocument);
 });
 
 export default app;

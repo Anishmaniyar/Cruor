@@ -50,6 +50,35 @@ export const findAppointments = async (userId) => {
   });
 };
 
+export const findAppointmentsPaginated = async (userId, page, limit, status) => {
+  const where = { userId };
+  if (status) {
+    where.status = status;
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [appointments, total] = await prisma.$transaction([
+    prisma.appointment.findMany({
+      where,
+      include: {
+        hospital: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
+      orderBy: { appointmentDate: "asc" },
+      skip,
+      take: limit,
+    }),
+    prisma.appointment.count({ where }),
+  ]);
+
+  return { appointments, total };
+};
+
 export const findHospitalAppointments = async (hospitalId) => {
   return await prisma.appointment.findMany({
     where: { hospitalId },
@@ -60,6 +89,32 @@ export const findHospitalAppointments = async (hospitalId) => {
     },
     orderBy: { appointmentDate: "asc" },
   });
+};
+
+export const findHospitalAppointmentsPaginated = async (hospitalId, page, limit, status) => {
+  const where = { hospitalId };
+  if (status) {
+    where.status = status;
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [appointments, total] = await prisma.$transaction([
+    prisma.appointment.findMany({
+      where,
+      include: {
+        user: {
+          select: { name: true, phoneNo: true, bloodGroup: true },
+        },
+      },
+      orderBy: { appointmentDate: "asc" },
+      skip,
+      take: limit,
+    }),
+    prisma.appointment.count({ where }),
+  ]);
+
+  return { appointments, total };
 };
 
 export const hospitalExists = async (id) => {

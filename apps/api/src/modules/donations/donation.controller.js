@@ -6,11 +6,13 @@ import * as DonationRepository from "./donation.repository.js";
 export const donationAppointment = asyncHandler(async (req, res, next) => {
   const appointmentId = req.params.appointmentId;
   const hospitalId = req.hospital.id;
+  const idempotencyKey = req.headers["idempotency-key"];
 
   const donation = await DonationService.donationAppointmentService(
     appointmentId,
     hospitalId,
     req.body,
+    idempotencyKey ? idempotencyKey[0] : undefined,
   );
 
   logger.info(
@@ -20,27 +22,42 @@ export const donationAppointment = asyncHandler(async (req, res, next) => {
       donationId: donation.id,
       appointmentId,
       hospitalId,
+      idempotencyKey: idempotencyKey,
     },
     "DONATION CREATED",
   );
+
+  // If cached result from idempotency key, return original result
+  if (donation.cached) {
+    return res.status(200).json({
+      status: "success",
+      data: {
+        donation: donation.data.donation,
+        cached: donation.cached,
+      },
+      message: "Donation recorded successfully (request replayed)",
+    });
+  }
 
   return res.status(201).json({
     status: "success",
     data: {
       donation,
     },
-    message: "Donation recoreded successfully",
+    message: "Donation recorded successfully",
   });
 });
 
 export const donationCampaign = asyncHandler(async (req, res, next) => {
   const registrationId = req.params.registrationId;
   const hospitalId = req.hospital.id;
+  const idempotencyKey = req.headers["idempotency-key"];
 
   const donation = await DonationService.donationCampaignService(
     hospitalId,
     registrationId,
     req.body,
+    idempotencyKey ? idempotencyKey[0] : undefined,
   );
 
   logger.info(
@@ -50,9 +67,23 @@ export const donationCampaign = asyncHandler(async (req, res, next) => {
       donationId: donation.id,
       registrationId,
       hospitalId,
+      idempotencyKey: idempotencyKey,
     },
     "DONATION CREATED",
   );
+
+  // If cached result from idempotency key, return original result
+  if (donation.cached) {
+    return res.status(200).json({
+      status: "success",
+      data: {
+        donation: donation.data.donation,
+        cached: donation.cached,
+      },
+      message: "Donation recorded successfully (request replayed)",
+    });
+  }
+
   return res.status(201).json({
     status: "success",
     data: {

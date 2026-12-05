@@ -27,6 +27,19 @@ export const createAppointmentSchema = z.object({
   }),
 });
 
+// 4. Pagination and filtering schema for listing endpoints
+export const listAppointmentsSchema = z.object({
+  query: z.object({
+    page: z.string().default("1").transform((val) => parseInt(val)),
+    limit: z
+      .string()
+      .default("10")
+      .transform((val) => Math.min(parseInt(val), 100)),
+    status: z.string().optional(),
+    bloodGroup: z.string().optional(),
+  }),
+});
+
 // 3. Schema for optional modification requests
 export const updateAppointmentSchema = z.object({
   params: z.object({
