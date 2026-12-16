@@ -2,8 +2,7 @@ import Navbar from "@/components/landing/Navbar";
 import Hero from "@/components/landing/Hero";
 import HowItWorks from "@/components/landing/HowItWorks";
 import Features from "@/components/landing/Features";
-import DonorSection from "@/components/landing/DonorSection";
-import HospitalSection from "@/components/landing/HospitalSection";
+import CtaPanel from "@/components/landing/CtaPanel";
 import Footer from "@/components/landing/Footer";
 
 export default function Home() {
@@ -13,8 +12,7 @@ export default function Home() {
       <Hero />
       <HowItWorks />
       <Features />
-      <DonorSection />
-      <HospitalSection />
+      <CtaPanel />
       <Footer />
     </main>
   );

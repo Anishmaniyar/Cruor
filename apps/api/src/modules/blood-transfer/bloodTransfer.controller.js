@@ -1,4 +1,4 @@
-import { asyncHandler } from "../../utils/asyncHandler.js";
+import asyncHandler from "../../utils/asyncHandler.js";
 import { logger } from "../../utils/logger.js";
 import * as BloodTransferService from "./bloodTransfer.service.js";
 

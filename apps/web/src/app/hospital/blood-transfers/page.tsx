@@ -1,28 +1,77 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import BloodTransfersHeader from "@/components/hospital/blood-transfers/BloodTransfersHeader";
 import BloodTransferFilters from "@/components/hospital/blood-transfers/BloodTransferFilters";
 import BloodTransferTable from "@/components/hospital/blood-transfers/BloodTransferTable";
 import EmptyTransferState from "@/components/hospital/blood-transfers/EmptyTransferState";
 import type { BloodTransfer } from "@/components/hospital/blood-transfers/BloodTransferTable";
+import { getSentBloodTransfers } from "@/services/bloodTransfer.services";
+import { getErrorMessage } from "@/lib/error";
 
-const mockTransfers: BloodTransfer[] = [
-  { id: "TRF-001", destinationHospital: "City Hospital, Mumbai", bloodGroup: "O-", component: "Whole Blood", units: 2, transferDate: "Jul 27, 2026", status: "Preparing" },
-  { id: "TRF-002", destinationHospital: "District Hospital, Pune", bloodGroup: "A+", component: "Plasma", units: 4, transferDate: "Jul 26, 2026", status: "Dispatched" },
-  { id: "TRF-003", destinationHospital: "General Hospital, Nagpur", bloodGroup: "B+", component: "RBC", units: 3, transferDate: "Jul 25, 2026", status: "Delivered" },
-  { id: "TRF-004", destinationHospital: "Civil Hospital, Nashik", bloodGroup: "AB-", component: "Platelets", units: 1, transferDate: "Jul 24, 2026", status: "Completed" },
-  { id: "TRF-005", destinationHospital: "Apex Hospital, Thane", bloodGroup: "O+", component: "Whole Blood", units: 5, transferDate: "Jul 23, 2026", status: "Cancelled" },
-  { id: "TRF-006", destinationHospital: "Sunrise Hospital, Delhi", bloodGroup: "A-", component: "Plasma", units: 2, transferDate: "Jul 27, 2026", status: "Accepted" },
-  { id: "TRF-007", destinationHospital: "Metro Hospital, Bangalore", bloodGroup: "B-", component: "RBC", units: 3, transferDate: "Jul 27, 2026", status: "Preparing" },
-];
+type TransferStatus = BloodTransfer["status"];
+
+function mapTransferStatus(status: string): TransferStatus {
+  switch (status) {
+    case "PENDING":
+      return "Preparing";
+    case "DISPATCHED":
+      return "Dispatched";
+    case "RECEIVED":
+      return "Delivered";
+    case "COMPLETED":
+      return "Completed";
+    case "CANCELLED":
+      return "Cancelled";
+    default:
+      return "Preparing";
+  }
+}
 
 export default function BloodTransfersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [transfers, setTransfers] = useState<BloodTransfer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    getSentBloodTransfers()
+      .then((res) => {
+        if (!mounted) return;
+        const mapped: BloodTransfer[] = (res.data ?? []).map((t: { id: string; destinationHospital?: { name?: string }; bloodRequest?: { bloodGroup?: string; unitsRequired?: number }; bloodUnits?: Array<{ bloodUnit?: { componentType?: string } }>; unitsTransferred?: number; status: string; createdAt: string }) => ({
+          id: t.id,
+          destinationHospital:
+            t.destinationHospital?.name ?? "Unknown Hospital",
+          bloodGroup: t.bloodRequest?.bloodGroup ?? "N/A",
+          component:
+            t.bloodUnits?.[0]?.bloodUnit?.componentType ?? "Whole Blood",
+          units: t.unitsTransferred ?? t.bloodRequest?.unitsRequired ?? 0,
+          transferDate: new Date(t.createdAt).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }),
+          status: mapTransferStatus(t.status),
+        }));
+        setTransfers(mapped);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        setError(getErrorMessage(err, "Failed to load blood transfers"));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const filteredTransfers = useMemo(() => {
-    return mockTransfers.filter((t) => {
+    return transfers.filter((t) => {
       const matchesSearch =
         searchQuery === "" ||
         t.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -61,19 +110,44 @@ export default function BloodTransfersPage() {
 
       return matchesSearch && matchesFilter;
     });
-  }, [searchQuery, activeFilter]);
+  }, [searchQuery, activeFilter, transfers]);
 
   const stats = useMemo(
     () => ({
-      active: mockTransfers.filter((t) => t.status === "Dispatched" || t.status === "Preparing").length,
-      preparing: mockTransfers.filter((t) => t.status === "Preparing").length,
-      inTransit: mockTransfers.filter((t) => t.status === "Dispatched").length,
-      completedToday: mockTransfers.filter(
-        (t) => t.status === "Completed" && t.transferDate === "Jul 27, 2026"
+      active: transfers.filter(
+        (t) => t.status === "Dispatched" || t.status === "Preparing",
+      ).length,
+      preparing: transfers.filter((t) => t.status === "Preparing").length,
+      inTransit: transfers.filter((t) => t.status === "Dispatched").length,
+      completedToday: transfers.filter(
+        (t) =>
+          t.status === "Completed" &&
+          t.transferDate ===
+            new Date().toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+            }),
       ).length,
     }),
-    []
+    [transfers],
   );
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 lg:p-8">
+        <p className="text-danger">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 p-6 lg:p-8">

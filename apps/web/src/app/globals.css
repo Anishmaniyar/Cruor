@@ -1,250 +1,111 @@
 @import "tailwindcss";
+@import "../styles/index.css";
 
-/* Class-based dark mode: add `.dark` to <html> to switch */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* ═══════════════════════════════════════
-   DESIGN SYSTEM — Cruor
-   Premium healthcare infrastructure product.
-   Restrained red/blue/green accents on warm-neutral canvas.
-   ═══════════════════════════════════════ */
-
-/* ── Light tokens (default) ── */
-:root {
-  /* Canvas & Surfaces */
-  --background: #FAFAF8;
-  --foreground: #171717;
-
-  --surface: #F2F2EF;
-  --surface-secondary: #F7F7F4;
-  --surface-hover: #ECECEA;
-
-  /* Borders */
-  --border: #E3E3DE;
-  --border-light: #D4D4CF;
-
-  /* Text */
-  --text-primary: #171717;
-  --text-secondary: #525252;
-  --text-muted: #6B6B67;
-
-  /* Primary — Cruor Red (CTAs, donation actions, critical) */
-  --primary: #C94A4A;
-  --primary-hover: #B83D3D;
-  --primary-foreground: #ffffff;
-
-  /* Secondary Accent — Healthcare Blue (hospital/info elements) */
-  --secondary-accent: #4C78A8;
-  --secondary-accent-hover: #3F6894;
-
-  /* Status */
-  --success: #3F8F62;
-  --warning: #D4893A;
-  --danger: #C95C5C;
-
-  /* ── Shadcn alias tokens ── */
-  --card: #F2F2EF;
-  --card-foreground: #171717;
-  --popover: #F2F2EF;
-  --popover-foreground: #171717;
-  --secondary: #F7F7F4;
-  --secondary-foreground: #171717;
-  --muted: #F7F7F4;
-  --muted-foreground: #6B6B67;
-  --accent: #F2F2EF;
-  --accent-foreground: #171717;
-  --destructive: #C95C5C;
-  --destructive-foreground: #ffffff;
-  --input: #F2F2EF;
-  --input-foreground: #171717;
-  --ring: #C94A4A;
-  --radius: 0.75rem;
-
-  /* Legacy aliases for backward compat */
-  --primary-cta: #C94A4A;
-  --primary-cta-foreground: #ffffff;
-
-  color-scheme: light;
-}
-
-/* ── Dark tokens ── */
-.dark {
-  /* Canvas & Surfaces */
-  --background: #11110F;
-  --foreground: #F5F3EC;
-
-  --surface: #1A1A17;
-  --surface-secondary: #151513;
-  --surface-hover: #222220;
-
-  /* Borders */
-  --border: #302F2A;
-  --border-light: #403F38;
-
-  /* Text */
-  --text-primary: #F5F3EC;
-  --text-secondary: #A19F96;
-  --text-muted: #7A786F;
-
-  /* Primary — Cruor Red (lighter for dark mode) */
-  --primary: #D45A5A;
-  --primary-hover: #E06A6A;
-  --primary-foreground: #11110F;
-
-  /* Secondary Accent — Healthcare Blue (lighter for dark mode) */
-  --secondary-accent: #6E96C0;
-  --secondary-accent-hover: #80A6CC;
-
-  /* Status */
-  --success: #62A878;
-  --warning: #D49A4A;
-  --danger: #D66A6A;
-
-  /* ── Shadcn alias tokens ── */
-  --card: #1A1A17;
-  --card-foreground: #F5F3EC;
-  --popover: #1A1A17;
-  --popover-foreground: #F5F3EC;
-  --secondary: #151513;
-  --secondary-foreground: #F5F3EC;
-  --muted: #1A1A17;
-  --muted-foreground: #7A786F;
-  --accent: #222220;
-  --accent-foreground: #F5F3EC;
-  --destructive: #D66A6A;
-  --destructive-foreground: #11110F;
-  --input: #1A1A17;
-  --input-foreground: #F5F3EC;
-  --ring: #D45A5A;
-  --radius: 0.75rem;
-
-  /* Legacy aliases */
-  --primary-cta: #D45A5A;
-  --primary-cta-foreground: #11110F;
-
-  color-scheme: dark;
-}
-
+/* ═════════════════════════════════════════════════════════════════════
+   TAILWIND THEME BRIDGE
+   Maps the design tokens in styles/tokens.css onto Tailwind utilities.
+   ═════════════════════════════════════════════════════════════════════ */
 @theme inline {
-  /* ── Design Tokens ── */
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-
+  --color-ground: var(--ground);
   --color-surface: var(--surface);
   --color-surface-secondary: var(--surface-secondary);
   --color-surface-hover: var(--surface-hover);
+  --color-raised: var(--raised);
+  --color-active: var(--active);
+  --color-paper: var(--paper);
 
-  --color-border: var(--border);
-  --color-border-light: var(--border-light);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
 
+  --color-ink: var(--ink);
+  --color-deep: var(--deep);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-faint: var(--faint);
+  --color-control: var(--control);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
+
+  --color-border: var(--border);
+  --color-border-light: var(--border-light);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
 
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
   --color-primary-foreground: var(--primary-foreground);
 
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-tint: var(--accent-tint);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-secondary-accent: var(--secondary-accent);
   --color-secondary-accent-hover: var(--secondary-accent-hover);
 
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
   --color-danger: var(--danger);
+  --color-positive: var(--positive);
+  --color-positive-soft: var(--positive-soft);
+  --color-negative: var(--negative);
+  --color-negative-soft: var(--negative-soft);
 
-  /* ── Shadcn Alias Tokens ── */
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-input: var(--input);
   --color-input-foreground: var(--input-foreground);
   --color-ring: var(--ring);
-
-  /* ── Border Radius ── */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;  /* 6px — inputs */
-  --radius-md: 0.5rem;    /* 8px — buttons */
-  --radius-lg: 0.75rem;   /* 12px — cards */
-  --radius-xl: 1rem;      /* 16px — large cards, icon boxes */
-  --radius-2xl: 1rem;
-  --radius-3xl: 1.5rem;   /* 24px */
-  --radius-4xl: 1.5rem;
-
-  /* ── Fonts ── */
-  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-/* ═══════════════════════════════════════
-   GLOBAL RESET & BASE
-   ═══════════════════════════════════════ */
+/* ═════════════════════════════════════════════════════════════════════
+   LEGACY UTILITY CLASSES — kept for the in-app views, restyled to match
+   the editorial console language (tight tracking, hairline borders).
+   ═════════════════════════════════════════════════════════════════════ */
 
-body {
-  background: var(--background);
-  color: var(--text-primary);
-  min-height: 100vh;
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+html {
+  scroll-behavior: smooth;
 }
 
-* {
-  border-color: var(--border);
-}
-
-::selection {
-  background: var(--primary);
-  color: #ffffff;
-}
-
-/* ═══════════════════════════════════════
-   TYPOGRAPHY SYSTEM
-   ═══════════════════════════════════════ */
-
-/* Page headings — weight 400, large and refined */
 .page-heading {
   font-weight: 400;
-  font-size: 2.5rem; /* 40px mobile */
+  font-size: 2.5rem;
   line-height: 1.15;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.04em;
   color: var(--text-primary);
 }
-
 @media (min-width: 1024px) {
   .page-heading {
-    font-size: 3.25rem; /* 52px desktop */
+    font-size: 3.25rem;
+    letter-spacing: -0.05em;
   }
 }
 
-/* Section headings — weight 500 */
 .section-heading {
   font-weight: 500;
-  font-size: 1.25rem; /* 20px */
+  font-size: 1.25rem;
   line-height: 1.3;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
 }
-
 @media (min-width: 1024px) {
   .section-heading {
-    font-size: 1.625rem; /* 26px */
+    font-size: 1.625rem;
   }
 }
 
-/* ═══════════════════════════════════════
-   REUSABLE UTILITY CLASSES
-   ═══════════════════════════════════════ */
-
-/* ── Page Header ── */
 .page-header {
   display: flex;
   flex-direction: column;
@@ -253,19 +114,18 @@ body {
 }
 
 .page-title {
-  font-size: 1.5rem; /* 24px */
+  font-size: 1.5rem;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.035em;
   color: var(--text-primary);
-  line-height: 1.3;
+  line-height: 1.25;
 }
 
 .page-description {
-  font-size: 0.875rem; /* text-sm */
+  font-size: 0.875rem;
   color: var(--text-secondary);
 }
 
-/* ── Section Container ── */
 .section {
   display: flex;
   flex-direction: column;
@@ -280,18 +140,17 @@ body {
 }
 
 .section-title {
-  font-size: 1.125rem; /* 18px */
+  font-size: 1.125rem;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
 }
 
 .section-description {
-  font-size: 0.875rem; /* text-sm */
+  font-size: 0.875rem;
   color: var(--text-secondary);
 }
 
-/* ── Card Base (flat, border-defined) ── */
 .card-base {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -299,7 +158,6 @@ body {
   padding: 1rem;
   transition: border-color 0.2s ease, background-color 0.2s ease;
 }
-
 .card-base:hover {
   border-color: var(--border-light);
 }
@@ -315,7 +173,7 @@ body {
 .card-title {
   font-size: 0.9375rem;
   font-weight: 500;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
@@ -329,7 +187,6 @@ body {
   padding: 1rem;
 }
 
-/* ── Status Banner ── */
 .status-banner {
   display: flex;
   align-items: center;
@@ -337,60 +194,54 @@ body {
   border-bottom: 1px solid var(--border);
   padding: 0.625rem 1rem;
 }
-
 .status-banner-success {
   background: color-mix(in srgb, var(--success) 8%, transparent);
 }
-
-.status-banner-success .status-banner-icon {
-  color: var(--success);
-}
-
+.status-banner-success .status-banner-icon,
 .status-banner-success .status-banner-text {
   color: var(--success);
 }
 
-/* ── KPI Card ── */
 .kpi-card {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: 1rem;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  padding: 1.125rem;
+  transition: border-color 0.2s ease, background-color 0.2s ease,
+    box-shadow 0.2s ease;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
 }
-
 .kpi-card:hover {
   border-color: var(--border-light);
+  box-shadow: var(--shadow-sm);
 }
 
 .kpi-label {
   font-size: 0.6875rem;
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.07em;
   color: var(--text-muted);
 }
 
 .kpi-value {
   font-size: 1.5rem;
   font-weight: 500;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   color: var(--text-primary);
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 .kpi-icon-box {
-  border-radius: var(--radius-xl);
+  border-radius: var(--radius-md);
   padding: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-/* ── Info Row ── */
 .info-row {
   display: flex;
   align-items: center;
@@ -415,7 +266,6 @@ body {
   color: var(--text-primary);
 }
 
-/* ── Small Label (metadata) ── */
 .meta-label {
   font-size: 0.6875rem;
   color: var(--text-muted);
@@ -428,7 +278,6 @@ body {
   color: var(--text-primary);
 }
 
-/* ── Empty State ── */
 .empty-state {
   display: flex;
   flex-direction: column;
@@ -463,7 +312,6 @@ body {
   margin-top: 0.25rem;
 }
 
-/* ── Link Actions ── */
 .link-action {
   display: inline-flex;
   align-items: center;
@@ -473,72 +321,24 @@ body {
   color: var(--text-secondary);
   transition: color 0.2s;
 }
-
 .link-action:hover {
   color: var(--primary);
 }
 
-/* ═══════════════════════════════════════
-   LANDING PAGE ANIMATIONS
-   ═══════════════════════════════════════ */
-
-html {
-  scroll-behavior: smooth;
-}
-
-/* ═══════════════════════════════════════
-   FLOATING CARD ANIMATIONS
-   Each card gets a unique duration for organic feel.
-   Movement: 4-8px vertical, ease-in-out.
-   Respects prefers-reduced-motion via class toggle.
-   ═══════════════════════════════════════ */
-
+/* ── Floating card keyframes (used by optional landing motion) ── */
 @keyframes float1 {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
 }
-
 @keyframes float2 {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-8px);
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
 }
-
 @keyframes float3 {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-5px);
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
 }
-
 @keyframes float4 {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
-}
-
-.animate-float {
-  animation: float1 5.5s ease-in-out infinite;
-}
-
-/* Reduced motion: disable continuous floating */
-@media (prefers-reduced-motion: reduce) {
-  .animate-\[float1_5\.5s_ease-in-out_infinite\],
-  .animate-\[float2_6\.5s_ease-in-out_infinite\],
-  .animate-\[float3_5s_ease-in-out_infinite\],
-  .animate-\[float4_7s_ease-in-out_infinite\] {
-    animation: none !important;
-  }
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
 }

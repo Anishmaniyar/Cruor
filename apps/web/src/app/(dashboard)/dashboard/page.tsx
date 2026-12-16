@@ -119,7 +119,7 @@ function formatTime(time: string): string {
 export default function DashboardPage() {
   const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [donationData, setDonationData] = useState<DonationDashboardData | null>(null);
-  const [appointmentData, setAppointmentData] = useState<any>(null);
+  const [appointmentData, setAppointmentData] = useState<{ appointments?: Array<{ status?: string; appointmentDate: string; appointmentTime: string; hospital?: { name?: string } }> } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { user } = useCurrentUser();
@@ -145,6 +145,7 @@ export default function DashboardPage() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     loadDashboard();
   }, [loadDashboard]);
 
@@ -206,7 +207,7 @@ export default function DashboardPage() {
 
   // Upcoming appointments from appointment service
   const upcomingAppointments = appointmentData?.appointments?.filter(
-    (apt: any) => apt.status === "BOOKED" || apt.status === "CONFIRMED"
+    (apt) => apt.status === "BOOKED" || apt.status === "CONFIRMED"
   ) ?? [];
 
   const nextApt = upcomingAppointments.length > 0 ? upcomingAppointments[0] : null;

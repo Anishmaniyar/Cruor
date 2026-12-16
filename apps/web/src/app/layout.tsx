@@ -9,7 +9,7 @@ import { ThemeProvider } from "@/lib/theme-provider";
 const poppins = Poppins({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-  variable: "--font-sans",
+  variable: "--font-poppins",
   display: "swap",
 });
 

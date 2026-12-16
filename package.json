@@ -1,0 +1,13 @@
+{
+  "name": "cruor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "npm --prefix apps/api run test -- ../../test/unit ../../test/integration",
+    "test:load": "node test/load-testing/cruor.load.test.js",
+    "docker:up": "docker compose up -d",
+    "docker:up:build": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  }
+}

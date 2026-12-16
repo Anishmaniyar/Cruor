@@ -1,6 +1,7 @@
 import * as BloodRequestRepository from "./bloodTransfer.repository.js";
+import * as BloodTransferRepository from "./bloodTransfer.repository.js";
 import * as InventoryRepository from "../blood-units/inventory.repository.js";
-import { prisma } from "../../db.js";
+import prisma from "../../db.js";
 import allowedTransitions from "./bloodTransfer.transitions.js";
 import * as NotificationService from "../notifications/notification.service.js";
 import { NotificationType } from "../notifications/notification.constants.js";
@@ -211,110 +212,6 @@ export const cancelTransferService = async (hospitalId, transferId) => {
     transferId,
     "CANCELLED",
   );
-};
-
-export const createBloodTransferService = async (
-  sourceHospitalId,
-  transferData,
-  idempotencyKey,
-) => {
-  const { requestId, bloodUnitIds, notes } = transferData;
-
-  // 1. Check idempotency key first
-  if (idempotencyKey) {
-    const existingKey = await BloodRequestRepository.findIdempotencyKeyRepo(
-      idempotencyKey,
-    );
-
-    if (existingKey && existingKey.status !== "PENDING") {
-      // Return cached result for this idempotency key
-      return {
-        status: "success",
-        data: {
-          transfer: existingKey.result,
-          cached: true,
-        },
-      };
-    }
-  }
-
-  return await prisma.$transaction(async (tx) => {
-    // 2. Create or update idempotency key status to IN_PROGRESS
-    if (idempotencyKey) {
-      await BloodRequestRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
-    }
-
-    const bloodRequest = await BloodRequestRepository.findBloodRequestById(
-      tx,
-      requestId,
-    );
-
-    const bloodUnits = await BloodRequestRepository.findBloodUnitsByIds(
-      tx,
-      bloodUnitIds,
-    );
-
-    // validations
-
-    const transfer = await BloodRequestRepository.createBloodTransfer(tx, {
-      requestId,
-      sourceHospitalId,
-      destinationHospitalId: bloodRequest.requestingHospitalId,
-      unitsTransferred: bloodUnitIds.length,
-      notes,
-    });
-
-    await BloodRequestRepository.attachBloodUnits(
-      tx,
-      transfer.id,
-      bloodUnitIds,
-    );
-
-    await BloodRequestRepository.reserveBloodUnits(tx, bloodUnitIds);
-
-    await BloodRequestRepository.updateBloodRequestStatus(
-      tx,
-      requestId,
-      "TRANSFER_CREATED",
-    );
-
-    // 3. Update idempotency key with result on successful completion
-    if (idempotencyKey) {
-      await BloodRequestRepository.updateIdempotencyKeyRepo(
-        tx,
-        idempotencyKey,
-        { status: "COMPLETED", result: { id: transfer.id, sourceHospitalId, unitsTransferred: bloodUnitIds.length } },
-      );
-    }
-
-    return transfer;
-  });
-};
-
-export const getSentTransfersService = async (hospitalId) => {
-  return await BloodTransferRepository.getSentTransfersRepository(hospitalId);
-};
-
-export const getReceivedTransfersService = async (hospitalId) => {
-  return await BloodTransferRepository.getReceivedTransfersRepository(
-    hospitalId,
-  );
-};
-
-export const getTransferByIdService = async (hospitalId, transferId) => {
-  const transfer = await BloodTransferRepository.findHospitalTransferRepository(
-    hospitalId,
-    transferId,
-  );
-
-  if (!transfer) {
-    throw new AppError(
-      "Transfer not found or you are not authorized to access it",
-      404,
-    );
-  }
-
-  return transfer;
 };
 
 export const updateTransferStatusService = async (

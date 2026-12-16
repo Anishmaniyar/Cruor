@@ -2,20 +2,18 @@ FROM node:20-alpine
 
 WORKDIR /usr/src/app
 
-# Copy package files
 COPY package*.json ./
 
-# Install dependencies
-RUN npm install
+RUN npm ci
 
-# Generate Prisma client and run migrations
-RUN npx prisma generate && npx prisma migrate deploy --accept-data-loss
-
-# Copy source code
+COPY prisma.config.ts ./
+COPY prisma ./prisma
 COPY src ./src
+COPY swagger.json ./
 
-# Expose port
+ENV DIRECT_URL=postgresql://build:build@localhost:5432/build
+RUN npx prisma generate
+
 EXPOSE 3000
 
-# Start the server
-CMD ["node", "src/server.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && node src/server.js"]

@@ -1,6 +1,8 @@
-// helper function
-/* Generate OTP
+import crypto from "crypto";
 
-Generate Random Token
+export const hashRefreshToken = (token) => {
+  return crypto.createHash("sha256").update(token).digest("hex");
+};
 
-Generate Username*/
+export const REFRESH_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+export const ACCESS_TOKEN_TTL_MS = 15 * 60 * 1000;

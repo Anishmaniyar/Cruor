@@ -13,6 +13,8 @@ export const validateRequest = (schema) => {
       });
 
       req.body = parsed.body;
+      req.validatedData = parsed.body;
+      req.validatedParams = parsed.params;
       next();
     } catch (error) {
       if (error.issues) {

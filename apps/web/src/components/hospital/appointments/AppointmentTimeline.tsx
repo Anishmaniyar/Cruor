@@ -13,11 +13,6 @@ interface AppointmentTimelineProps {
 }
 
 function getStages(status: AppointmentStatus): Stage[] {
-  const baseStages = [
-    { label: "Booked", value: "booked" },
-    { label: "Confirmed", value: "confirmed" },
-  ];
-
   switch (status) {
     case "Pending":
       return [
@@ -76,7 +71,7 @@ export default function AppointmentTimeline({
         <div className="absolute left-[11px] top-2 h-[calc(100%-16px)] w-0.5 bg-border" />
 
         <div className="space-y-6">
-          {stages.map((stage, index) => (
+          {stages.map((stage) => (
             <div key={stage.label} className="relative flex items-start gap-4">
               {/* Icon */}
               <div className="relative z-10">

@@ -1,59 +1,8 @@
-import { prisma } from "../../db.js";
+import prisma from "../../db.js";
 
 export const createBloodTransferRepository = async (data) => {
   return await prisma.bloodTransfer.create({
     data,
-  });
-};
-
-export const getSentTransfersRepository = async (hospitalId) => {
-  return await prisma.bloodTransfer.findMany({
-    where: {
-      sourceHospitalId: hospitalId,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-};
-
-export const getReceivedTransfersRepository = async (hospitalId) => {
-  return await prisma.bloodTransfer.findMany({
-    where: {
-      destinationHospitalId: hospitalId,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
-  });
-};
-
-export const findHospitalTransferRepository = async (
-  hospitalId,
-  transferId,
-) => {
-  return await prisma.bloodTransfer.findFirst({
-    where: {
-      id: transferId,
-      OR: [
-        {
-          sourceHospitalId: hospitalId,
-        },
-        {
-          destinationHospitalId: hospitalId,
-        },
-      ],
-    },
-    include: {
-      bloodRequest: true,
-      sourceHospital: true,
-      destinationHospital: true,
-      bloodUnits: {
-        include: {
-          bloodUnit: true,
-        },
-      },
-    },
   });
 };
 
@@ -98,12 +47,6 @@ export const findBloodUnitsByIdsRepository = async (tx, bloodUnitIds) => {
         in: bloodUnitIds,
       },
     },
-  });
-};
-
-export const createBloodTransferRepository = async (tx, data) => {
-  return await tx.bloodTransfer.create({
-    data,
   });
 };
 
@@ -264,7 +207,7 @@ export const findHospitalTransferRepository = async (
   });
 };
 
-export const updateTransferStatusRepository = async (
+export const updateTransferStatusTxRepository = async (
   tx,
   transferId,
   status,

@@ -1,0 +1,126 @@
+export const schemas = {
+  ErrorResponse: {
+    type: "object",
+    properties: {
+      status: { type: "string", example: "error" },
+      message: { type: "string", example: "Something went wrong." },
+    },
+  },
+  HealthResponse: {
+    type: "object",
+    properties: {
+      status: { type: "string", example: "success" },
+      message: { type: "string", example: "Backend is reachable" },
+      timestamp: { type: "string", format: "date-time" },
+    },
+  },
+  User: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      name: { type: "string" },
+      email: { type: "string", format: "email" },
+      bloodGroup: { type: "string", enum: ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
+      gender: { type: "string", enum: ["male", "female", "other"] },
+      dateOfBirth: { type: "string", format: "date" },
+      phoneNo: { type: "string" },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  Hospital: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      name: { type: "string" },
+      email: { type: "string", format: "email" },
+      phoneNo: { type: "string" },
+      registrationId: { type: "string" },
+      address: { type: "string" },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  Appointment: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      userId: { type: "string", format: "uuid" },
+      hospitalId: { type: "string", format: "uuid" },
+      appointmentDate: { type: "string", format: "date" },
+      appointmentTime: { type: "string" },
+      status: { type: "string", enum: ["BOOKED", "CONFIRMED", "COMPLETED", "CANCELLED", "NO_SHOW"] },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  Campaign: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      hospitalId: { type: "string", format: "uuid" },
+      campName: { type: "string" },
+      campaignDate: { type: "string", format: "date" },
+      address: { type: "string" },
+      capacity: { type: "integer" },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  Donation: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      userId: { type: "string", format: "uuid" },
+      hospitalId: { type: "string", format: "uuid" },
+      donationType: { type: "string" },
+      donationDate: { type: "string", format: "date" },
+      status: { type: "string" },
+    },
+  },
+  BloodUnit: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      bloodGroup: { type: "string" },
+      componentType: { type: "string" },
+      status: { type: "string", enum: ["AVAILABLE", "RESERVED", "TRANSFERRED", "USED", "EXPIRED", "REJECTED"] },
+      expiryDate: { type: "string", format: "date" },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  BloodRequest: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      requestingHospitalId: { type: "string", format: "uuid" },
+      bloodGroup: { type: "string" },
+      unitsRequired: { type: "integer" },
+      priority: { type: "string", enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+      status: { type: "string", enum: ["OPEN", "FULFILLED", "CANCELLED", "FAILED"] },
+      reason: { type: "string" },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+  BloodTransfer: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      sourceHospitalId: { type: "string", format: "uuid" },
+      destinationHospitalId: { type: "string", format: "uuid" },
+      bloodRequestId: { type: "string", format: "uuid" },
+      unitsTransferred: { type: "integer" },
+      status: { type: "string", enum: ["PENDING", "DISPATCHED", "RECEIVED", "COMPLETED", "CANCELLED"] },
+      createdAt: { type: "string", format: "date-time" },
+      dispatchedAt: { type: "string", format: "date-time", nullable: true },
+      receivedAt: { type: "string", format: "date-time", nullable: true },
+    },
+  },
+  Notification: {
+    type: "object",
+    properties: {
+      id: { type: "string", format: "uuid" },
+      userId: { type: "string", format: "uuid" },
+      title: { type: "string" },
+      message: { type: "string" },
+      isRead: { type: "boolean" },
+      createdAt: { type: "string", format: "date-time" },
+    },
+  },
+};

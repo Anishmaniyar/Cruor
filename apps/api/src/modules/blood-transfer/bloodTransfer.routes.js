@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { verifyHospital } from "../../middleware/authorize.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
+import { cancelTransferSchema, createBloodTransferSchema, updateTransferStatusSchema } from "./bloodTransfer.validator.js";
 import {
   createBloodTransfer,
   getSentTransfers,
   getReceivedTransfers,
   getTransferById,
+  cancelTransfer,
   createBloodTransferController,
   getSentTransfersController,
   getReceivedTransfersController,

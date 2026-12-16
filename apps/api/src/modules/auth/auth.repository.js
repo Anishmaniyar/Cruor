@@ -29,7 +29,7 @@ export const revokeRefreshTokenRepo = async (tx, tokenId) => {
   });
 };
 
-export = revokeAllUserRefreshTokensRepo = async (tx, userId, hospitalId = null) => {
+export const revokeAllUserRefreshTokensRepo = async (tx, userId, hospitalId = null) => {
   const where = {
     userId,
     ...(hospitalId && { hospitalId }),

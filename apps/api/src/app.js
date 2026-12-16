@@ -5,8 +5,8 @@ import rootRouter from "./routes/index.js";
 import { requestLogger } from "./middleware/requestLogger.js";
 import { logger } from "./utils/logger.js";
 import { metricsMiddleware, metricsHandler } from "./metrics.js";
-// Swagger documentation setup
-const swaggerDocument = require("../swagger.json");
+import swaggerUi from "swagger-ui-express";
+import { openapiSpec } from "./docs/openapi.js";
 
 const app = express();
 
@@ -84,16 +84,17 @@ app.use(metricsMiddleware);
 app.get("/metrics", metricsHandler);
 
 // ───── Swagger UI ─────
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(undefined, {
-  swaggerOptions: {
-    url: "/api-docs-json",
-  },
-}));
+app.use("/api/docs", swaggerUi.serve, swaggerUi.setup(openapiSpec));
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openapiSpec));
 
-// Expose /api-docs-json for swagger json endpoint
+// Expose OpenAPI JSON endpoint
+app.get("/api/openapi.json", (_req, res) => {
+  res.json(openapiSpec);
+});
+
+// Backward-compatible JSON endpoint
 app.get("/api-docs-json", (_req, res) => {
-  res.set("Content-Type", "application/json");
-  res.send(require("./swagger.ts").default.apiInfo || {});
+  res.json(openapiSpec);
 });
 
 // Never let the browser cache API responses.
@@ -147,16 +148,6 @@ app.use((err, req, res, next) => {
     status: status,
     message: err.message || "Something went wrong internal to the server.",
   });
-});
-
-// ───── Swagger UI ─────
-app.use("/api-docs", (req, res) => {
-  res.sendFile("swagger.json", { root: "./" });
-});
-
-// Expose the full OpenAPI spec at /api-docs-json
-app.get("/api-docs-json", (_req, res) => {
-  res.json(swaggerDocument);
 });
 
 export default app;

@@ -3,6 +3,7 @@ import { NotificationType } from "../notifications/notification.constants.js";
 import prisma from "../../db.js";
 import * as AuthRepository from "./auth.repository.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
+import { hashRefreshToken } from "./auth.utils.js";
 import AppError from "../../utils/appError.js";
 import bcrypt from "bcrypt";
 import { logger } from "../../utils/logger.js";
@@ -14,56 +15,57 @@ export const refreshAccessToken = async (req, res, next) => {
     return next(new AppError("Unauthorized", 401));
   }
 
-  // 1. Hash the incoming refresh token for database lookup
-  const tokenHash = await bcrypt.hash(refreshToken, 10);
+  const tokenHash = hashRefreshToken(refreshToken);
 
-  // 2. Find the active refresh token in the database
-  const storedToken = await AuthRepository.findActiveRefreshTokenRepo(
+  // Look up the stored refresh token by its (deterministic) hash.
+  const storedToken = await AuthRepository.findRefreshTokenByHashRepo(
     prisma,
-    req.user ? req.user.id : null,
-    req.hospital ? req.hospital.id : null,
+    tokenHash,
   );
 
-  if (!storedToken || storedToken.tokenHash !== tokenHash) {
-    // Token not found or hash mismatch -> potential reuse or invalid token
+  if (!storedToken || storedToken.isRevoked) {
     return next(new AppError("Invalid or revoked refresh token", 401));
   }
 
-  // 3. Detect reuse: if token was already used recently, reject
-  // (We allow the rotation, but mark the old one as revoked)
-
-  // 4. Revoke the current token (it's being rotated)
-  await AuthRepository.revokeRefreshTokenRepo(prisma, storedToken.id);
-
-  // 5. Create a new refresh token
-  const user = await prisma.user.findUnique({
-    where: { id: storedToken.userId },
-    include: {
-      hospital: storedToken.hospitalId
-        ? { where: { id: storedToken.hospitalId } }
-        : undefined,
-    },
-  });
-
-  if (!user) {
-    return next(new AppError("User not found", 401));
+  if (storedToken.expiresAt && new Date(storedToken.expiresAt) < new Date()) {
+    await AuthRepository.revokeRefreshTokenRepo(prisma, storedToken.id);
+    return next(new AppError("Refresh token expired", 401));
   }
 
-  const newRefreshToken = generateRefreshToken(user);
-  const newTokenHash = await bcrypt.hash(newRefreshToken, 10);
+  // Resolve the owning entity (user or hospital).
+  let entity = null;
+  if (storedToken.userId) {
+    entity = await prisma.user.findUnique({
+      where: { id: storedToken.userId },
+    });
+  } else if (storedToken.hospitalId) {
+    entity = await prisma.hospital.findUnique({
+      where: { id: storedToken.hospitalId },
+    });
+  }
 
-  // 6. Store the new refresh token
+  if (!entity) {
+    await AuthRepository.revokeRefreshTokenRepo(prisma, storedToken.id);
+    return next(new AppError("Account not found", 401));
+  }
+
+  // Rotate: revoke the current token.
+  await AuthRepository.revokeRefreshTokenRepo(prisma, storedToken.id);
+
+  // Issue a new refresh token and persist its hash.
+  const newRefreshToken = generateRefreshToken(entity);
+  const newTokenHash = hashRefreshToken(newRefreshToken);
+
   await AuthRepository.createRefreshTokenRepo(prisma, {
-    userId: user.id,
-    hospitalId: user.hospital?.id || storedToken.hospitalId,
+    userId: storedToken.userId ?? null,
+    hospitalId: storedToken.hospitalId ?? null,
     tokenHash: newTokenHash,
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
-  // 7. Generate new access token
-  const accessToken = generateAccessToken(user);
+  // Generate new access token.
+  const accessToken = generateAccessToken(entity);
 
-  // 8. Set secure httpOnly cookies
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
     secure: true,
@@ -81,8 +83,9 @@ export const refreshAccessToken = async (req, res, next) => {
   logger.info(
     {
       event: "auth.refresh_token_rotated",
-      requestId: req.reslocals?.requestId,
-      userId: user.id,
+      requestId: res.locals.requestId,
+      userId: storedToken.userId,
+      hospitalId: storedToken.hospitalId,
     },
     "REFRESH TOKEN ROTATED",
   );
@@ -95,7 +98,6 @@ export const refreshAccessToken = async (req, res, next) => {
 };
 
 export const logoutUser = async (req, res, next) => {
-  // Revoke all refresh tokens for this user/hospital
   if (req.user) {
     await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, req.user.id);
   }
@@ -103,7 +105,6 @@ export const logoutUser = async (req, res, next) => {
     await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, null, req.hospital.id);
   }
 
-  // Clear cookies
   res.clearCookie("accessToken", {
     httpOnly: true,
     secure: true,
@@ -123,7 +124,7 @@ export const logoutUser = async (req, res, next) => {
       userId: req.user?.id,
     },
     "USER LOGGED OUT",
-  });
+  );
 
   return res.status(200).json({
     status: "success",
@@ -132,10 +133,10 @@ export const logoutUser = async (req, res, next) => {
 };
 
 export const logoutHospital = async (req, res, next) => {
-  // Revoke all refresh tokens for this hospital
-  await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, null, req.hospital.id);
+  if (req.hospital) {
+    await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, null, req.hospital.id);
+  }
 
-  // Clear cookies
   res.clearCookie("accessToken", {
     httpOnly: true,
     secure: true,
@@ -152,7 +153,7 @@ export const logoutHospital = async (req, res, next) => {
     {
       event: "auth.hospital_logout",
       requestId: res.locals.requestId,
-      hospitalId: req.hospital.id,
+      hospitalId: req.hospital?.id,
     },
     "HOSPITAL LOGGED OUT",
   );

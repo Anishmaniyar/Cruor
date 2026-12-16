@@ -1,17 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ArrowRight } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import PasswordInput from "@/components/auth/PasswordInput";
-import HospitalAuthHeader from "./HospitalAuthHeader";
 
-import { HospitalSignUpSchemaType } from "@/lib/validations/hospital";
+import {
+  hospitalSignUpSchema,
+  HospitalSignUpSchemaType,
+} from "@/lib/validations/hospital";
 import { useAuth } from "@/lib/auth-context";
+import { validateForm } from "@/lib/validate-form";
 import { registerHospital } from "@/services/auth.services";
 import { getErrorMessage } from "@/lib/error";
 
@@ -30,12 +31,21 @@ export default function HospitalRegisterForm() {
   });
 
   const onSubmit = async (data: HospitalSignUpSchemaType) => {
+    form.clearErrors();
+    const parsed = validateForm(
+      hospitalSignUpSchema,
+      data,
+      form.setError,
+      form.setFocus,
+    );
+    if (!parsed) return;
+
     try {
       // A failed signup must surface the real API error (duplicate email,
       // registration ID already taken, backend unreachable). It must NOT be
       // turned into a fake local session: "demo-token" is not a real JWT, so
       // every authenticated request 401s and the user is bounced to /login.
-      const response = await registerHospital(data);
+      const response = await registerHospital(parsed);
 
       signup(
         {
@@ -57,103 +67,120 @@ export default function HospitalRegisterForm() {
     }
   };
 
-  return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="flex flex-col gap-6"
-    >
-      <HospitalAuthHeader
-        title="Register Your Hospital"
-        description="Create a hospital account to join the network"
-      />
+  const { errors, isSubmitting } = form.formState;
 
-      <div className="space-y-2">
-        <Input
-          placeholder="Hospital Name"
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
+      <h1 className="sr-only">Register your hospital</h1>
+
+      <div className="auth-field">
+        <label className="auth-field__label" htmlFor="hospital-signup-name">
+          Hospital name
+        </label>
+        <input
+          id="hospital-signup-name"
+          className="auth-input"
+          placeholder="City Hospital"
           autoComplete="organization"
+          aria-invalid={errors.name ? true : undefined}
           {...form.register("name")}
         />
-        {form.formState.errors.name && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.name.message}
+        {errors.name && (
+          <p className="auth-field__error" role="alert">
+            {errors.name.message}
           </p>
         )}
       </div>
 
-      <div className="space-y-2">
-        <Input
+      <div className="auth-field">
+        <label className="auth-field__label" htmlFor="hospital-signup-email">
+          Official email
+        </label>
+        <input
+          id="hospital-signup-email"
           type="email"
-          placeholder="Email Address"
+          className="auth-input"
+          placeholder="admin@hospital.org"
           autoComplete="email"
+          aria-invalid={errors.email ? true : undefined}
           {...form.register("email")}
         />
-        {form.formState.errors.email && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.email.message}
+        {errors.email && (
+          <p className="auth-field__error" role="alert">
+            {errors.email.message}
           </p>
         )}
       </div>
 
-      <div className="space-y-2">
-        <Input
-          type="tel"
-          placeholder="Phone Number"
-          autoComplete="tel"
-          {...form.register("phoneNo")}
-        />
-        {form.formState.errors.phoneNo && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.phoneNo.message}
-          </p>
-        )}
+      <div className="auth-form__row">
+        <div className="auth-field">
+          <label className="auth-field__label" htmlFor="hospital-signup-phone">
+            Phone number
+          </label>
+          <input
+            id="hospital-signup-phone"
+            type="tel"
+            className="auth-input"
+            placeholder="10-digit number"
+            autoComplete="tel"
+            aria-invalid={errors.phoneNo ? true : undefined}
+            {...form.register("phoneNo")}
+          />
+          {errors.phoneNo && (
+            <p className="auth-field__error" role="alert">
+              {errors.phoneNo.message}
+            </p>
+          )}
+        </div>
+
+        <div className="auth-field">
+          <label className="auth-field__label" htmlFor="hospital-signup-reg">
+            Registration ID
+          </label>
+          <input
+            id="hospital-signup-reg"
+            className="auth-input"
+            placeholder="License / reg. no."
+            autoComplete="off"
+            aria-invalid={errors.registrationId ? true : undefined}
+            {...form.register("registrationId")}
+          />
+          {errors.registrationId && (
+            <p className="auth-field__error" role="alert">
+              {errors.registrationId.message}
+            </p>
+          )}
+        </div>
       </div>
 
-      <div className="space-y-2">
-        <Input
-          placeholder="Registration ID"
-          autoComplete="off"
-          {...form.register("registrationId")}
-        />
-        {form.formState.errors.registrationId && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.registrationId.message}
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-2">
+      <div className="auth-field">
+        <label className="auth-field__label" htmlFor="hospital-signup-password">
+          Password
+          <span className="auth-field__label-note">6–20 characters</span>
+        </label>
         <PasswordInput
-          placeholder="Password"
+          id="hospital-signup-password"
+          placeholder="Create a password"
           autoComplete="new-password"
+          aria-invalid={errors.password ? true : undefined}
           {...form.register("password")}
         />
-        {form.formState.errors.password && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.password.message}
+        {errors.password && (
+          <p className="auth-field__error" role="alert">
+            {errors.password.message}
           </p>
         )}
       </div>
 
-      <Button
-        type="submit"
-        variant="primary"
-        className="w-full"
-        disabled={form.formState.isSubmitting}
-      >
-        {form.formState.isSubmitting
-          ? "Creating Account..."
-          : "Create Hospital Account"}
-      </Button>
-
-      <p className="text-center text-sm text-text-secondary">
-        Already have an account?{" "}
-        <Link
-          href="/hospital/login"
-          className="font-medium text-primary hover:text-primary/80 transition-colors"
-        >
-          Login
-        </Link>
-      </p>
+      <button type="submit" className="auth-submit" disabled={isSubmitting}>
+        {isSubmitting ? (
+          "Creating hospital account…"
+        ) : (
+          <>
+            Create hospital account <ArrowRight size={15} />
+          </>
+        )}
+      </button>
     </form>
   );
 }

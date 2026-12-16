@@ -1,17 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ArrowRight } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import PasswordInput from "@/components/auth/PasswordInput";
-import HospitalAuthHeader from "./HospitalAuthHeader";
 
-import { HospitalLogInSchemaType } from "@/lib/validations/hospital";
+import {
+  hospitalLogInSchema,
+  HospitalLogInSchemaType,
+} from "@/lib/validations/hospital";
 import { useAuth } from "@/lib/auth-context";
+import { validateForm } from "@/lib/validate-form";
 import { loginHospital } from "@/services/auth.services";
 import { getErrorMessage } from "@/lib/error";
 
@@ -27,11 +28,20 @@ export default function HospitalLoginForm() {
   });
 
   const onSubmit = async (data: HospitalLogInSchemaType) => {
+    form.clearErrors();
+    const parsed = validateForm(
+      hospitalLogInSchema,
+      data,
+      form.setError,
+      form.setFocus,
+    );
+    if (!parsed) return;
+
     try {
       // A failed login must surface the real API error (wrong password,
       // backend unreachable) instead of faking a session with "demo-token",
       // which is not a real JWT and makes every later request 401.
-      const response = await loginHospital(data);
+      const response = await loginHospital(parsed);
 
       login(
         {
@@ -53,63 +63,59 @@ export default function HospitalLoginForm() {
     }
   };
 
-  return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="flex flex-col gap-6"
-    >
-      <HospitalAuthHeader
-        title="Hospital Login"
-        description="Sign in to your hospital account"
-      />
+  const { errors, isSubmitting } = form.formState;
 
-      <div className="space-y-2">
-        <Input
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
+      <h1 className="sr-only">Sign in to the hospital portal</h1>
+
+      <div className="auth-field">
+        <label className="auth-field__label" htmlFor="hospital-login-email">
+          Hospital email
+        </label>
+        <input
+          id="hospital-login-email"
           type="email"
-          placeholder="Email Address"
+          className="auth-input"
+          placeholder="admin@hospital.org"
           autoComplete="email"
+          aria-invalid={errors.email ? true : undefined}
           {...form.register("email")}
         />
-
-        {form.formState.errors.email && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.email.message}
+        {errors.email && (
+          <p className="auth-field__error" role="alert">
+            {errors.email.message}
           </p>
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="auth-field">
+        <label className="auth-field__label" htmlFor="hospital-login-password">
+          Password
+        </label>
         <PasswordInput
-          placeholder="Password"
+          id="hospital-login-password"
+          placeholder="Enter your password"
           autoComplete="current-password"
+          aria-invalid={errors.password ? true : undefined}
           {...form.register("password")}
         />
-
-        {form.formState.errors.password && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.password.message}
+        {errors.password && (
+          <p className="auth-field__error" role="alert">
+            {errors.password.message}
           </p>
         )}
       </div>
 
-      <Button
-        type="submit"
-        variant="primary"
-        className="w-full"
-        disabled={form.formState.isSubmitting}
-      >
-        {form.formState.isSubmitting ? "Logging In..." : "Login"}
-      </Button>
-
-      <p className="text-center text-sm text-text-secondary">
-        Don&apos;t have an account?{" "}
-        <Link
-          href="/hospital/register"
-          className="font-medium text-primary hover:text-primary/80 transition-colors"
-        >
-          Register Hospital
-        </Link>
-      </p>
+      <button type="submit" className="auth-submit" disabled={isSubmitting}>
+        {isSubmitting ? (
+          "Signing in…"
+        ) : (
+          <>
+            Sign in to hospital portal <ArrowRight size={15} />
+          </>
+        )}
+      </button>
     </form>
   );
 }

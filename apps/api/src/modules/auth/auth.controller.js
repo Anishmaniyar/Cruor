@@ -8,6 +8,8 @@ import prisma from "../../db.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { logger } from "../../utils/logger.js";
 import * as authService from "./auth.service.js";
+import * as AuthRepository from "./auth.repository.js";
+import { hashRefreshToken } from "./auth.utils.js";
 
 export const registerUser = asyncHandler(async (req, res, next) => {
   const { name, email, password, phoneNo, gender, dateOfBirth, bloodGroup } =
@@ -61,6 +63,13 @@ export const registerUser = asyncHandler(async (req, res, next) => {
   if (!accessToken || !refreshToken) {
     return next(new AppError("Failed to generate tokens", 500));
   }
+
+  await AuthRepository.createRefreshTokenRepo(prisma, {
+    userId: user.id,
+    hospitalId: null,
+    tokenHash: hashRefreshToken(refreshToken),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  });
 
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
@@ -118,6 +127,13 @@ export const loginUser = asyncHandler(async (req, res, next) => {
   if (!accessToken || !refreshToken) {
     return next(new AppError("Failed to generate tokens", 500));
   }
+
+  await AuthRepository.createRefreshTokenRepo(prisma, {
+    userId: user.id,
+    hospitalId: null,
+    tokenHash: hashRefreshToken(refreshToken),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  });
 
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
@@ -318,6 +334,13 @@ export const registerHospital = asyncHandler(async (req, res, next) => {
     return next(new AppError("Failed to generate tokens", 500));
   }
 
+  await AuthRepository.createRefreshTokenRepo(prisma, {
+    userId: null,
+    hospitalId: newHospital.id,
+    tokenHash: hashRefreshToken(refreshToken),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  });
+
   // 5. Set secure httpOnly cookies
   res.cookie("accessToken", accessToken, {
     httpOnly: true,
@@ -384,6 +407,13 @@ export const loginHospital = asyncHandler(async (req, res, next) => {
   if (!accessToken || !refreshToken) {
     return next(new AppError("Failed to generate tokens", 500));
   }
+
+  await AuthRepository.createRefreshTokenRepo(prisma, {
+    userId: null,
+    hospitalId: hospitalExists.id,
+    tokenHash: hashRefreshToken(refreshToken),
+    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+  });
 
   res.cookie("accessToken", accessToken, {
     httpOnly: true,

@@ -1,7 +1,6 @@
 import {
   Calendar,
   CheckCircle,
-  Clock,
   Hash,
   MapPin,
   RefreshCw,

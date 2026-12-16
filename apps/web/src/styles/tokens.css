@@ -1,0 +1,146 @@
+/* ═════════════════════════════════════════════════════════════════════
+   CRUOR — DESIGN TOKENS
+   Near-monochrome editorial console. Off-white surfaces, hairline
+   borders, one muted blood-red accent, tight negative tracking.
+   ═════════════════════════════════════════════════════════════════════ */
+
+/* ── Light tokens (default) ── */
+:root {
+  /* Canvas & surfaces */
+  --ground: #ffffff;
+  --surface: #f7f7f5;
+  --raised: #f0f0ee;
+  --active: #e8e8e6;
+  --paper: #fbfbfa;
+
+  /* Ink / text hierarchy */
+  --ink: #111111;
+  --deep: #252724;
+  --muted: #6c6e69;
+  --faint: #9a9fa6;
+  --control: #a0a09d;
+
+  /* Lines */
+  --line: rgba(17, 17, 17, 0.08);
+  --line-strong: rgba(17, 17, 17, 0.14);
+  --rule: rgba(17, 17, 17, 0.05);
+
+  /* Accent — Cruor Red (blood donation) */
+  --accent: #b24a4a;
+  --accent-strong: #a33a3a;
+  --accent-deep: #7a2e2e;
+  --accent-soft: #fbecec;
+  --accent-tint: #fdf3f3;
+  --accent-foreground: #ffffff;
+
+  /* Semantic */
+  --positive: #5f8b66;
+  --positive-soft: #eaf2ea;
+  --negative: #b34048;
+  --negative-soft: #f8edee;
+  --warning: #a97d3c;
+  --warning-soft: #f7f0e4;
+
+  /* Shadows — soft, multi-layered, low-opacity */
+  --shadow-sm: 0 1px 3px rgba(17, 17, 17, 0.06), 0 1px 2px rgba(17, 17, 17, 0.04);
+  --shadow-md: 0 4px 12px rgba(17, 17, 17, 0.06), 0 2px 4px rgba(17, 17, 17, 0.04);
+  --shadow-lg: 0 12px 28px rgba(17, 17, 17, 0.08), 0 4px 8px rgba(17, 17, 17, 0.04);
+
+  /* Radii — graduated scale */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-2xl: 32px;
+  --radius-3xl: 32px;
+  --radius-4xl: 40px;
+  --radius-pill: 999px;
+
+  /* Layout constants */
+  --container: 1160px;
+  --topbar-h: 65px;
+
+  /* Font stacks (next/font variables set on <html>) */
+  --font-sans: var(--font-poppins), "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, "Cascadia Code",
+    "JetBrains Mono", Menlo, monospace;
+
+  /* ── Legacy / shadcn aliases (mapped onto the tokens above) ── */
+  --background: var(--ground);
+  --foreground: var(--ink);
+  --surface-secondary: var(--paper);
+  --surface-hover: var(--active);
+  --border: var(--line);
+  --border-light: var(--line-strong);
+  --text-primary: var(--ink);
+  --text-secondary: #4f4f4a;
+  --text-muted: var(--muted);
+  --primary: var(--accent);
+  --primary-hover: var(--accent-strong);
+  --primary-foreground: #ffffff;
+  --secondary-accent: #4c78a8;
+  --secondary-accent-hover: #3f6894;
+  --success: var(--positive);
+  --danger: var(--negative);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--ground);
+  --popover-foreground: var(--ink);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --destructive: var(--negative);
+  --destructive-foreground: #ffffff;
+  --input: var(--surface);
+  --input-foreground: var(--ink);
+  --ring: var(--accent);
+  --primary-cta: var(--accent);
+  --primary-cta-foreground: #ffffff;
+
+  color-scheme: light;
+}
+
+/* ── Dark tokens ── */
+.dark {
+  --ground: #11110f;
+  --surface: #1a1a17;
+  --raised: #151513;
+  --active: #222220;
+  --paper: #151513;
+
+  --ink: #f5f3ec;
+  --deep: #e8e6de;
+  --muted: #a19f96;
+  --faint: #7a786f;
+  --control: #525252;
+
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.14);
+  --rule: rgba(255, 255, 255, 0.05);
+
+  --accent: #d45a5a;
+  --accent-strong: #e06a6a;
+  --accent-deep: #e79a9a;
+  --accent-soft: #2a1a1a;
+  --accent-tint: #1f1414;
+  --accent-foreground: #ffffff;
+
+  --positive: #62a878;
+  --positive-soft: #1b2a1d;
+  --negative: #d66a6a;
+  --negative-soft: #2a1a1a;
+  --warning: #d49a4a;
+  --warning-soft: #2a2214;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.5);
+
+  --text-secondary: #c4c2b9;
+  --secondary-accent: #6e96c0;
+  --secondary-accent-hover: #80a6cc;
+  --muted-foreground: var(--muted);
+
+  color-scheme: dark;
+}

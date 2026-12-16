@@ -2,11 +2,14 @@
 
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type PasswordInputProps = React.ComponentProps<"input">;
 
-export default function PasswordInput(props: PasswordInputProps) {
+export default function PasswordInput({
+  className,
+  ...props
+}: PasswordInputProps) {
   const [showPassword, setShowPassword] = useState(false);
 
   const togglePasswordVisiblity = () => {
@@ -14,18 +17,21 @@ export default function PasswordInput(props: PasswordInputProps) {
   };
 
   return (
-    <div className="relative">
-      <Input
+    <div className="auth-input-wrap">
+      <input
         {...props}
         type={showPassword ? "text" : "password"}
+        className={cn("auth-input auth-input--icon", className)}
       />
 
       <button
         type="button"
         onClick={togglePasswordVisiblity}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-secondary transition-colors"
+        className="auth-eye"
+        aria-label={showPassword ? "Hide password" : "Show password"}
+        aria-pressed={showPassword}
       >
-        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
       </button>
     </div>
   );

@@ -1,0 +1,21 @@
+services:
+  api:
+    build:
+      context: ../../apps/api
+      dockerfile: Dockerfile
+    container_name: cruor-api
+    restart: unless-stopped
+    env_file:
+      - ../../apps/api/.env
+    environment:
+      REDIS_HOST: redis
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ../../apps/api:/usr/src/app
+      - /usr/src/app/node_modules

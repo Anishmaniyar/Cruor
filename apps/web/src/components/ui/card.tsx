@@ -10,7 +10,7 @@ function Card({
     <div
       data-slot="card"
       className={cn(
-        "overflow-hidden rounded-lg border border-border bg-surface text-sm text-text-primary transition-all duration-200 hover:border-border-light",
+        "overflow-hidden rounded-lg border border-border bg-paper text-sm text-text-primary transition-all duration-200 hover:border-border-light",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("text-lg font-medium tracking-tight text-text-primary", className)}
+      className={cn("text-base font-medium tracking-[-0.02em] text-text-primary", className)}
       {...props}
     />
   );

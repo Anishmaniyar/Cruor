@@ -1,29 +1,83 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
 import BloodRequestsHeader from "@/components/hospital/blood-requests/BloodRequestsHeader";
 import BloodRequestFilters from "@/components/hospital/blood-requests/BloodRequestFilters";
 import BloodRequestTable from "@/components/hospital/blood-requests/BloodRequestTable";
 import EmptyRequestState from "@/components/hospital/blood-requests/EmptyRequestState";
 import type { BloodRequest } from "@/components/hospital/blood-requests/BloodRequestTable";
+import { getAvailableBloodRequests } from "@/services/bloodRequest.services";
+import { getErrorMessage } from "@/lib/error";
 
-const mockRequests: BloodRequest[] = [
-  { id: "REQ-001", requestingHospital: "City Hospital, Mumbai", bloodGroup: "O-", component: "Whole Blood", unitsRequested: 2, priority: "Emergency", status: "Pending" },
-  { id: "REQ-002", requestingHospital: "District Hospital, Pune", bloodGroup: "A+", component: "Plasma", unitsRequested: 4, priority: "Urgent", status: "Pending" },
-  { id: "REQ-003", requestingHospital: "General Hospital, Delhi", bloodGroup: "B-", component: "Whole Blood", unitsRequested: 3, priority: "Normal", status: "Accepted" },
-  { id: "REQ-004", requestingHospital: "Children's Hospital, Bangalore", bloodGroup: "AB+", component: "Platelets", unitsRequested: 2, priority: "Emergency", status: "Preparing Blood" },
-  { id: "REQ-005", requestingHospital: "Fortis Hospital, Chennai", bloodGroup: "O+", component: "RBC", unitsRequested: 5, priority: "Urgent", status: "Transferred" },
-  { id: "REQ-006", requestingHospital: "Apollo Hospital, Hyderabad", bloodGroup: "A-", component: "Whole Blood", unitsRequested: 3, priority: "Normal", status: "Completed" },
-  { id: "REQ-007", requestingHospital: "Medanta Hospital, Gurgaon", bloodGroup: "AB-", component: "Plasma", unitsRequested: 2, priority: "Normal", status: "Rejected" },
-  { id: "REQ-008", requestingHospital: "KEM Hospital, Mumbai", bloodGroup: "B+", component: "Whole Blood", unitsRequested: 6, priority: "Urgent", status: "Pending" },
-];
+
+function mapStatus(status: string): BloodRequest["status"] {
+  switch (status) {
+    case "OPEN":
+      return "Pending";
+    case "FULFILLED":
+      return "Accepted";
+    case "CANCELLED":
+      return "Rejected";
+    case "FAILED":
+      return "Rejected";
+    default:
+      return "Pending";
+  }
+}
+
+function mapPriority(priority: string): BloodRequest["priority"] {
+  switch (priority) {
+    case "LOW":
+      return "Normal";
+    case "MEDIUM":
+      return "Urgent";
+    case "HIGH":
+    case "CRITICAL":
+      return "Emergency";
+    default:
+      return "Normal";
+  }
+}
 
 export default function BloodRequestsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [requests, setRequests] = useState<BloodRequest[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    getAvailableBloodRequests()
+      .then((res) => {
+        if (!mounted) return;
+        const mapped: BloodRequest[] = (res.data ?? []).map((r) => ({
+          id: r.id,
+          requestingHospital: r.requestingHospital?.name ?? "Unknown Hospital",
+          bloodGroup: r.bloodGroup,
+          component: "Whole Blood",
+          unitsRequested: r.unitsRequired,
+          priority: mapPriority(r.priority),
+          status: mapStatus(r.status),
+        }));
+        setRequests(mapped);
+        setError(null);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        setError(getErrorMessage(err, "Failed to load blood requests"));
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const filteredRequests = useMemo(() => {
-    let filtered = mockRequests;
+    let filtered = requests;
 
     if (activeFilter !== "all") {
       const statusMap: Record<string, string> = {
@@ -43,7 +97,6 @@ export default function BloodRequestsPage() {
       } else if (priorityMap[activeFilter]) {
         filtered = filtered.filter((r) => r.priority === priorityMap[activeFilter]);
       } else {
-        // Blood group filter
         filtered = filtered.filter((r) => r.bloodGroup === activeFilter);
       }
     }
@@ -53,16 +106,37 @@ export default function BloodRequestsPage() {
       filtered = filtered.filter(
         (r) =>
           r.id.toLowerCase().includes(query) ||
-          r.requestingHospital.toLowerCase().includes(query)
+          r.requestingHospital.toLowerCase().includes(query),
       );
     }
 
     return filtered;
-  }, [searchQuery, activeFilter]);
+  }, [searchQuery, activeFilter, requests]);
+
+  if (loading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="p-6 lg:p-8">
+        <p className="text-danger">{error}</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 p-6 lg:p-8">
-      <BloodRequestsHeader />
+      <div className="flex items-center justify-between">
+        <BloodRequestsHeader />
+        <Link href="/hospital/blood-requests/create" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
+          Create Request
+        </Link>
+      </div>
 
       <BloodRequestFilters
         searchQuery={searchQuery}

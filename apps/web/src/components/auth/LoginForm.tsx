@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ArrowRight } from "lucide-react";
 
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import PasswordInput from "./PasswordInput";
 
-import { LogInSchemaType } from "@/lib/validations/auth";
+import { LogInSchema, LogInSchemaType } from "@/lib/validations/auth";
 import { useAuth } from "@/lib/auth-context";
+import { validateForm } from "@/lib/validate-form";
 
 import { loginUser } from "@/services/auth.services";
 import { getErrorMessage } from "@/lib/error";
@@ -26,11 +26,15 @@ export default function LogInForm() {
   });
 
   const onSubmit = async (data: LogInSchemaType) => {
+    form.clearErrors();
+    const parsed = validateForm(LogInSchema, data, form.setError, form.setFocus);
+    if (!parsed) return;
+
     try {
       // A failed login must surface the real API error (wrong password,
       // backend unreachable) instead of faking a session with "demo-token",
       // which is not a real JWT and makes every later request 401.
-      const response = await loginUser(data);
+      const response = await loginUser(parsed);
 
       login(
         {
@@ -52,55 +56,59 @@ export default function LogInForm() {
     }
   };
 
-  return (
-    <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="flex flex-col gap-6"
-    >
-      <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-medium tracking-tight text-text-primary">
-          Welcome Back
-        </h1>
-        <p className="text-sm text-text-secondary">Sign in to your account</p>
-      </div>
+  const { errors, isSubmitting } = form.formState;
 
-      <div className="space-y-2">
-        <Input
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)} className="auth-form">
+      <h1 className="sr-only">Sign in to your donor account</h1>
+
+      <div className="auth-field">
+        <label className="auth-field__label" htmlFor="donor-login-email">
+          Email
+        </label>
+        <input
+          id="donor-login-email"
           type="email"
-          placeholder="Email"
+          className="auth-input"
+          placeholder="you@example.com"
           autoComplete="email"
+          aria-invalid={errors.email ? true : undefined}
           {...form.register("email")}
         />
-
-        {form.formState.errors.email && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.email.message}
+        {errors.email && (
+          <p className="auth-field__error" role="alert">
+            {errors.email.message}
           </p>
         )}
       </div>
 
-      <div className="space-y-2">
+      <div className="auth-field">
+        <label className="auth-field__label" htmlFor="donor-login-password">
+          Password
+        </label>
         <PasswordInput
-          placeholder="Password"
+          id="donor-login-password"
+          placeholder="Enter your password"
           autoComplete="current-password"
+          aria-invalid={errors.password ? true : undefined}
           {...form.register("password")}
         />
-
-        {form.formState.errors.password && (
-          <p className="text-sm text-danger">
-            {form.formState.errors.password.message}
+        {errors.password && (
+          <p className="auth-field__error" role="alert">
+            {errors.password.message}
           </p>
         )}
       </div>
 
-      <Button
-        type="submit"
-        variant="primary"
-        className="w-full"
-        disabled={form.formState.isSubmitting}
-      >
-        {form.formState.isSubmitting ? "Logging In..." : "Log In"}
-      </Button>
+      <button type="submit" className="auth-submit" disabled={isSubmitting}>
+        {isSubmitting ? (
+          "Signing in…"
+        ) : (
+          <>
+            Sign in <ArrowRight size={15} />
+          </>
+        )}
+      </button>
     </form>
   );
 }
