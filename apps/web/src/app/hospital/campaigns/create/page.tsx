@@ -4,7 +4,7 @@ import CreateCampaignForm from "@/components/hospital/campaigns/CreateCampaignFo
 
 export default function CreateCampaignPage() {
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       <Link href="/hospital/campaigns" className="link-action">
         <ArrowLeft size={14} />
         Back to Campaigns

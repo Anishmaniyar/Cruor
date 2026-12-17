@@ -19,12 +19,9 @@ export default function HospitalLayout({
 
   return (
     <ProtectedRoute userType="hospital" loginHref="/hospital/login">
-      <main className="min-h-screen bg-background">
-        <div className="flex">
-          <HospitalSidebar />
-
-          <section className="flex-1 min-w-0">{children}</section>
-        </div>
+      <main className="app-shell">
+        <HospitalSidebar />
+        <section className="app-shell__main min-w-0">{children}</section>
       </main>
     </ProtectedRoute>
   );

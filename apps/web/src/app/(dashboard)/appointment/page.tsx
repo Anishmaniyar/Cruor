@@ -191,7 +191,7 @@ export default function AppointmentsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen space-y-8 p-6 lg:p-8">
+      <main className="dash-page space-y-8">
         <div className="flex items-center justify-center py-20">
           <p className="text-text-secondary">Loading your appointments...</p>
         </div>
@@ -200,7 +200,7 @@ export default function AppointmentsPage() {
   }
 
   return (
-    <main className="min-h-screen space-y-8 p-6 lg:p-8">
+    <main className="dash-page space-y-8">
       {/* Status Card — shows real appointment if one exists */}
       <StatusCard
         type="appointment"

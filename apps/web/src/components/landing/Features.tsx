@@ -3,12 +3,15 @@ import {
   ArrowLeftRight,
   ArrowRight,
   BarChart3,
+  Bell,
   Building2,
   CalendarCheck,
   CalendarDays,
   CheckCircle2,
   Droplet,
+  Droplets,
   Heart,
+  History,
   LayoutDashboard,
   Megaphone,
   Package,
@@ -21,6 +24,7 @@ import {
 import {
   BookingMock,
   CampaignsMock,
+  DonationHistoryMock,
   InventoryMock,
   RequestsMock,
 } from "./product-shots";
@@ -32,6 +36,7 @@ type Showcase = {
   title: string;
   sub: string;
   chips: { icon: LucideIcon; label: string }[];
+  steps?: { title: string; desc: string }[];
   mock: React.ReactNode;
 };
 
@@ -54,56 +59,76 @@ type AudienceGroupData = {
 const donorFeatures: Feature[] = [
   {
     icon: User,
-    title: "Account & profile",
-    desc: "Register, sign in securely and keep your contact details and blood group up to date.",
+    title: "Profile & account",
+    desc: "Create your donor profile and keep your personal details and blood group up to date.",
   },
   {
     icon: ShieldCheck,
-    title: "Eligibility check",
-    desc: "Review eligibility criteria and know when you're ready to donate again.",
+    title: "Eligibility & availability",
+    desc: "Check eligibility criteria and know when you're ready to donate again.",
   },
   {
     icon: CalendarCheck,
-    title: "Appointments",
-    desc: "Browse verified hospitals, book a slot, view details or cancel eligible bookings.",
+    title: "Appointment booking",
+    desc: "Book, view and manage donation appointments at verified hospitals.",
   },
   {
     icon: Megaphone,
-    title: "Campaigns",
-    desc: "Discover donation drives near you and register or cancel in one tap.",
+    title: "Campaign discovery",
+    desc: "Discover donation drives near you and register in a tap.",
   },
   {
-    icon: LayoutDashboard,
-    title: "Dashboard & history",
-    desc: "Upcoming visits, past donations and notifications in one clear overview.",
+    icon: History,
+    title: "Donation history",
+    desc: "Review your past donations, contribution history and notifications in one clear timeline.",
   },
 ];
 
 const hospitalFeatures: Feature[] = [
   {
     icon: Building2,
-    title: "Account & dashboard",
-    desc: "Register your hospital, manage its details and see operations at a glance.",
+    title: "Profile & account",
+    desc: "Register your hospital and keep its profile and account details up to date.",
+  },
+  {
+    icon: LayoutDashboard,
+    title: "Hospital dashboard",
+    desc: "See appointments, inventory and blood requests at a glance.",
+  },
+  {
+    icon: CalendarCheck,
+    title: "Appointment management",
+    desc: "Review and manage donor appointments and their status.",
   },
   {
     icon: CalendarDays,
-    title: "Appointments & campaigns",
-    desc: "Manage donor appointments and publish drives with capacity and registrations.",
+    title: "Campaign management",
+    desc: "Publish donation drives and track donor registrations.",
+  },
+  {
+    icon: Droplet,
+    title: "Donation recording",
+    desc: "Record completed donations and add blood units to inventory.",
   },
   {
     icon: Package,
     title: "Blood inventory",
-    desc: "Track units by blood group, expiry and status as donations and allocations change.",
+    desc: "Track units by blood group, availability, expiry and status.",
   },
   {
     icon: Siren,
     title: "Requests & offers",
-    desc: "Raise blood requests, receive offers from other hospitals and pick the best match.",
+    desc: "Raise blood requests and review offers from other hospitals.",
   },
   {
     icon: ArrowLeftRight,
-    title: "Transfers & updates",
-    desc: "Follow accepted offers through the transfer lifecycle with notifications at every step.",
+    title: "Transfer management",
+    desc: "Monitor accepted offers through the transfer lifecycle.",
+  },
+  {
+    icon: Bell,
+    title: "Notifications",
+    desc: "Stay informed about appointments, requests, offers and transfers.",
   },
 ];
 
@@ -130,28 +155,53 @@ const donorShowcases: Showcase[] = [
     ],
     mock: <CampaignsMock />,
   },
+  {
+    eyebrow: "Donation history",
+    title: "Track Your Donation History",
+    sub: "View your previously recorded donations, track your contribution history and stay informed about your donation activity.",
+    chips: [
+      { icon: History, label: "Recorded donations" },
+      { icon: Droplets, label: "Contribution history" },
+      { icon: Bell, label: "Stay informed" },
+    ],
+    mock: <DonationHistoryMock />,
+  },
 ];
 
 const hospitalShowcases: Showcase[] = [
   {
     eyebrow: "Inventory",
     title: "Know your blood stock at a glance",
-    sub: "Track units by blood group in real time, spot low stock before it becomes critical, and watch expiring units.",
+    sub: "Track blood units, blood groups, availability, expiry dates and inventory status from a centralized dashboard.",
     chips: [
       { icon: Package, label: "Units" },
-      { icon: BarChart3, label: "Groups" },
-      { icon: Siren, label: "Low-stock alerts" },
+      { icon: BarChart3, label: "Blood groups" },
+      { icon: Siren, label: "Expiry & status" },
     ],
     mock: <InventoryMock />,
   },
   {
-    eyebrow: "Requests & offers",
-    title: "Requests, offers & transfers",
-    sub: "Raise a blood request, review offers from nearby hospitals, and track the transfer once an offer is accepted.",
+    eyebrow: "Requests, offers & transfers",
+    title: "Coordinate blood between hospitals",
+    sub: "Raise a request for the blood groups and quantities you need, review offers from other hospitals and follow the transfer from dispatch to receipt.",
     chips: [
-      { icon: Siren, label: "Request" },
-      { icon: ArrowLeftRight, label: "Offer & transfer" },
-      { icon: CheckCircle2, label: "Fulfilled" },
+      { icon: Siren, label: "Create request" },
+      { icon: Building2, label: "Review offers" },
+      { icon: ArrowLeftRight, label: "Track transfer" },
+    ],
+    steps: [
+      {
+        title: "Create Blood Requests",
+        desc: "Hospitals request specific blood groups and quantities.",
+      },
+      {
+        title: "Manage Offers",
+        desc: "Other hospitals respond with available blood units, and requesting hospitals review and select suitable offers.",
+      },
+      {
+        title: "Track Blood Transfers",
+        desc: "Hospitals monitor the transfer lifecycle between participating institutions.",
+      },
     ],
     mock: <RequestsMock />,
   },
@@ -163,7 +213,7 @@ const groups: AudienceGroupData[] = [
     className: "feature-group--donor",
     badge: { icon: Droplet, label: "For donors" },
     title: "Donor essentials",
-    sub: "Five donor-only tools — from registering and checking eligibility to booking appointments, joining campaigns and tracking your history.",
+    sub: "Five donor essentials — manage your profile, check eligibility, book appointments, join campaigns and track your donation history.",
     features: donorFeatures,
     showcases: donorShowcases,
   },
@@ -172,7 +222,7 @@ const groups: AudienceGroupData[] = [
     className: "feature-group--hospital",
     badge: { icon: Building2, label: "For hospitals" },
     title: "Hospital essentials",
-    sub: "Five hospital-only tools — covering appointments and campaigns, blood inventory, requests and offers, and inter-hospital transfers.",
+    sub: "Nine hospital essentials — manage your profile and dashboard, appointments, campaigns, donation recording, inventory, requests, offers, transfers and notifications.",
     features: hospitalFeatures,
     showcases: hospitalShowcases,
   },
@@ -186,6 +236,20 @@ function ShowcaseCard({ showcase }: { showcase: Showcase }) {
         <h4 className="showcase__title">{showcase.title}</h4>
         <p className="showcase__sub">{showcase.sub}</p>
       </div>
+
+      {showcase.steps && (
+        <div className="showcase-steps">
+          {showcase.steps.map((step, i) => (
+            <div className="showcase-step" key={step.title}>
+              <span className="showcase-step__num">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <h5 className="showcase-step__title">{step.title}</h5>
+              <p className="showcase-step__desc">{step.desc}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="showcase__stage">
         <div className="showcase__dots" aria-hidden="true" />
@@ -223,8 +287,8 @@ export default function Features() {
           <span className="eyebrow">Product showcase</span>
           <h2 className="landing-heading__title">Two focused workspaces</h2>
           <p className="landing-heading__sub">
-            Five donor essentials and five hospital essentials — kept
-            separate, so each side sees only the tools built for them.
+            Five donor essentials and nine hospital essentials — kept separate,
+            so each side sees only the tools built for them.
           </p>
         </div>
 

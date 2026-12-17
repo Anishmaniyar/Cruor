@@ -46,7 +46,7 @@ export default function Navbar() {
 
         <div className="public-actions">
           <ThemeToggle className="h-9 w-9" />
-          <Link href="/login" className="btn btn--ghost btn--sm public-actions__link">
+          <Link href="/login" className="btn btn--ghost btn--sm public-actions__link public-signin">
             Sign in
           </Link>
           <Link href="/signup" className="btn btn--primary btn--sm public-actions__link">
@@ -82,7 +82,7 @@ export default function Navbar() {
           <div className="public-mobile__actions">
             <Link
               href="/login"
-              className="btn btn--secondary btn--md btn--block"
+              className="btn btn--secondary btn--md btn--block public-signin"
               onClick={() => setMobileOpen(false)}
             >
               Sign in

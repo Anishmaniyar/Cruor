@@ -9,7 +9,6 @@ import {
   FileText,
   Loader2,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
@@ -17,9 +16,6 @@ import { toast } from "sonner";
 import { useCurrentHospital } from "@/lib/use-current-hospital";
 import { updateHospitalProfile, type CurrentHospital } from "@/services/auth.services";
 import { getErrorMessage } from "@/lib/error";
-
-const fieldClass =
-  "h-10 w-full rounded-xl border border-border bg-surface px-4 text-sm text-text-primary outline-none transition-all focus:border-border-light focus:ring-2 focus:ring-ring/40";
 
 interface HospitalFormProps {
   hospital: CurrentHospital;
@@ -60,55 +56,61 @@ function HospitalForm({ hospital, onSaved }: HospitalFormProps) {
   };
 
   return (
-    <form onSubmit={handleSave} className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <div className="space-y-2">
-          <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-text-muted">
+    <form onSubmit={handleSave} className="profile-form">
+      <div className="profile-form__grid">
+        <div className="profile-form__field">
+          <label className="profile-form__label">
             <Building2 size={14} /> Hospital Name
           </label>
           <Input
             value={form.name}
             onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-            className={fieldClass}
+            className="profile-form__input"
             required
           />
         </div>
 
-        <div className="space-y-2">
-          <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-text-muted">
+        <div className="profile-form__field">
+          <label className="profile-form__label">
             <Mail size={14} /> Email Address
           </label>
           <Input
             type="email"
             value={form.email}
             onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
-            className={fieldClass}
+            className="profile-form__input"
             required
           />
         </div>
 
-        <div className="space-y-2">
-          <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-text-muted">
+        <div className="profile-form__field">
+          <label className="profile-form__label">
             <Phone size={14} /> Phone Number
           </label>
           <Input
             type="tel"
             value={form.phoneNo}
             onChange={(e) => setForm((prev) => ({ ...prev, phoneNo: e.target.value }))}
-            className={fieldClass}
+            className="profile-form__input"
           />
         </div>
       </div>
 
-      <Button type="submit" variant="primary" disabled={saving} className="gap-2">
-        {saving ? (
-          <>
-            <Loader2 size={16} className="animate-spin" /> Saving...
-          </>
-        ) : (
-          "Update Profile"
-        )}
-      </Button>
+      <div className="profile-form__actions">
+        <p className="profile-form__hint">
+          Changes to your name, email and phone number apply across your hospital
+          account immediately.
+        </p>
+        <button type="submit" disabled={saving} className="dash-action">
+          {saving ? (
+            <>
+              <Loader2 size={15} className="animate-spin" /> Saving...
+            </>
+          ) : (
+            "Save changes"
+          )}
+        </button>
+      </div>
     </form>
   );
 }
@@ -126,8 +128,9 @@ export default function ProfileInformation() {
 
   if (error || !hospital) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-        <p className="text-sm text-text-secondary">
+      <div className="dash-panel dash-empty">
+        <p className="dash-empty__title">Hospital profile unavailable</p>
+        <p className="dash-empty__desc">
           {error ?? "Failed to load hospital profile."}
         </p>
         <Button variant="secondary" size="sm" className="mt-4" onClick={refetch}>
@@ -138,46 +141,106 @@ export default function ProfileInformation() {
   }
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <div className="flex h-24 w-24 items-center justify-center rounded-2xl bg-surface-hover ring-2 ring-border">
-          <Building2 size={40} className="text-text-muted" />
+    <div className="space-y-6">
+      <div className="dash-panel profile-card">
+        <div className="profile-card__hero">
+          <div className="profile-card__icon">
+            <Building2 size={30} />
+          </div>
+
+          <div className="profile-card__identity">
+            <p className="profile-card__eyebrow">Hospital profile</p>
+            <h2 className="profile-card__name">{hospital.name}</h2>
+            <div className="profile-card__badges">
+              <span className="dash-tag dash-tag--accent">
+                <FileText size={11} />
+                Reg ID: {hospital.registrationId}
+              </span>
+              <span className="dash-tag">Hospital ID: {hospital.id}</span>
+            </div>
+          </div>
         </div>
 
-        <div className="flex flex-col items-center sm:items-start">
-          <h2 className="text-2xl font-bold tracking-tight text-text-primary">
-            {hospital.name}
-          </h2>
-          <p className="mt-1 text-sm text-text-secondary">
-            Hospital ID: {hospital.id}
+        <div className="profile-details">
+          <div className="profile-detail">
+            <span className="profile-detail__icon">
+              <Building2 size={15} />
+            </span>
+            <div className="profile-detail__main">
+              <p className="profile-detail__label">Hospital Name</p>
+              <p className="profile-detail__value">{hospital.name}</p>
+            </div>
+          </div>
+
+          <div className="profile-detail">
+            <span className="profile-detail__icon">
+              <Mail size={15} />
+            </span>
+            <div className="profile-detail__main">
+              <p className="profile-detail__label">Email Address</p>
+              <p className="profile-detail__value">{hospital.email}</p>
+            </div>
+          </div>
+
+          <div className="profile-detail">
+            <span className="profile-detail__icon">
+              <Phone size={15} />
+            </span>
+            <div className="profile-detail__main">
+              <p className="profile-detail__label">Phone Number</p>
+              <p className="profile-detail__value">{hospital.phoneNo || "—"}</p>
+            </div>
+          </div>
+
+          <div className="profile-detail">
+            <span className="profile-detail__icon">
+              <MapPin size={15} />
+            </span>
+            <div className="profile-detail__main">
+              <p className="profile-detail__label">Address</p>
+              <p className="profile-detail__value">{hospital.address || "—"}</p>
+            </div>
+          </div>
+
+          <div className="profile-detail">
+            <span className="profile-detail__icon">
+              <FileText size={15} />
+            </span>
+            <div className="profile-detail__main">
+              <p className="profile-detail__label">Registration ID</p>
+              <p className="profile-detail__value">{hospital.registrationId}</p>
+            </div>
+          </div>
+
+          <div className="profile-detail">
+            <span className="profile-detail__icon">
+              <FileText size={15} />
+            </span>
+            <div className="profile-detail__main">
+              <p className="profile-detail__label">Hospital ID</p>
+              <p className="profile-detail__value">{hospital.id}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="profile-card__foot">
+          <p className="profile-card__note">
+            Your hospital profile is used for appointments, blood requests and
+            donation campaigns across the Cruor network.
           </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <Badge variant="secondary" className="h-6 gap-1 px-3">
-              <FileText size={12} />
-              Reg ID: {hospital.registrationId}
-            </Badge>
-          </div>
+          <span className="dash-tag dash-tag--accent">Verified hospital</span>
         </div>
       </div>
 
-      {/* Read-only fields returned by GET /auth/hospital-me */}
-      <div className="divide-y divide-border/50 rounded-2xl border border-border bg-surface">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <MapPin size={16} className="shrink-0 text-text-muted" />
-          <div>
-            <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
-              Address
-            </p>
-            <p className="text-base font-medium text-text-primary">
-              {hospital.address || "—"}
-            </p>
-          </div>
+      <div className="dash-panel">
+        <div className="dash-panel__head">
+          <span className="dash-panel__title">Edit hospital details</span>
+          <span className="dash-panel__meta">Updates are saved immediately</span>
+        </div>
+        <div className="dash-panel__body">
+          <HospitalForm key={hospital.id} hospital={hospital} onSaved={refetch} />
         </div>
       </div>
-
-      {/* Editable fields (updatable via PATCH /hospitals/:id) */}
-      <HospitalForm key={hospital.id} hospital={hospital} onSaved={refetch} />
     </div>
   );
 }

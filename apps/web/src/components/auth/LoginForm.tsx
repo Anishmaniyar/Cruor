@@ -27,13 +27,11 @@ export default function LogInForm() {
 
   const onSubmit = async (data: LogInSchemaType) => {
     form.clearErrors();
+
     const parsed = validateForm(LogInSchema, data, form.setError, form.setFocus);
     if (!parsed) return;
 
     try {
-      // A failed login must surface the real API error (wrong password,
-      // backend unreachable) instead of faking a session with "demo-token",
-      // which is not a real JWT and makes every later request 401.
       const response = await loginUser(parsed);
 
       login(

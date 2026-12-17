@@ -1,13 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-} from "@/components/ui/card";
+import { Droplets } from "lucide-react";
 import { useCurrentUser } from "@/lib/use-current-user";
 
 export default function MedicalInformation() {
@@ -24,33 +17,31 @@ export default function MedicalInformation() {
   if (!user) return null;
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Medical Information</CardTitle>
-        <CardDescription>
-          Your donor medical profile.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div>
-            <p className="info-label mb-1">Blood Group</p>
-            <Badge variant="default" className="mt-0.5 h-6 px-3">
-              {user.bloodGroup ?? "—"}
-            </Badge>
-          </div>
-        </div>
+    <div className="dash-panel profile-card">
+      <div className="dash-panel__head">
+        <span className="dash-panel__title">Medical information</span>
+        <span className="dash-panel__meta">Donor health profile</span>
+      </div>
 
-        <div className="mt-6">
-          <p className="info-label mb-2">Medical Notes</p>
-          <div className="rounded-xl border border-border bg-surface-secondary p-4">
-            <p className="text-sm text-text-secondary">
-              No medical notes recorded. This section will display important health information
-              provided by your healthcare professional.
-            </p>
+      <div className="profile-details profile-details--single">
+        <div className="profile-detail">
+          <span className="profile-detail__icon">
+            <Droplets size={15} />
+          </span>
+          <div className="profile-detail__main">
+            <p className="profile-detail__label">Blood Group</p>
+            <p className="profile-detail__value">{user.bloodGroup ?? "—"}</p>
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="dash-panel__body">
+        <p className="profile-detail__label">Medical Notes</p>
+        <div className="profile-info-box mt-2">
+          No medical notes recorded. This section will display important health
+          information provided by your healthcare professional.
+        </div>
+      </div>
+    </div>
   );
 }

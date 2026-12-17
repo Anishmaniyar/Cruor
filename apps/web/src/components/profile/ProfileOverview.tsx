@@ -1,9 +1,8 @@
 "use client";
 
-import { Mail, Phone, Calendar, Droplets, User } from "lucide-react";
+import { Mail, Phone, Calendar, Droplets, User, Venus } from "lucide-react";
 import Image from "next/image";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
 import { useCurrentUser } from "@/lib/use-current-user";
@@ -11,7 +10,6 @@ import { parseDateOnly } from "@/lib/date-utils";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  // parseDateOnly keeps the calendar day stable across timezones.
   const date = parseDateOnly(value);
   if (!date) return value;
   return date.toLocaleDateString("en-US", {
@@ -39,8 +37,9 @@ export default function ProfileOverview() {
 
   if (error || !user) {
     return (
-      <div className="rounded-2xl border border-border bg-surface p-8 text-center">
-        <p className="text-sm text-text-secondary">
+      <div className="dash-panel dash-empty">
+        <p className="dash-empty__title">Profile unavailable</p>
+        <p className="dash-empty__desc">
           {error ?? "Failed to load your profile."}
         </p>
         <Button variant="secondary" size="sm" className="mt-4" onClick={refetch}>
@@ -51,87 +50,82 @@ export default function ProfileOverview() {
   }
 
   const details = [
-    { label: "Full Name", value: user.name, icon: <User size={16} /> },
-    { label: "Email", value: user.email, icon: <Mail size={16} /> },
+    { label: "Full Name", value: user.name, icon: <User size={15} /> },
+    { label: "Email", value: user.email, icon: <Mail size={15} /> },
     {
       label: "Phone Number",
       value: user.phoneNo ?? "—",
-      icon: <Phone size={16} />,
+      icon: <Phone size={15} />,
     },
-    { label: "Gender", value: capitalize(user.gender ?? "") },
+    {
+      label: "Gender",
+      value: capitalize(user.gender ?? ""),
+      icon: <Venus size={15} />,
+    },
     {
       label: "Date of Birth",
       value: formatDate(user.dateOfBirth),
-      icon: <Calendar size={16} />,
+      icon: <Calendar size={15} />,
     },
-    { label: "Blood Group", value: user.bloodGroup ?? "—" },
+    {
+      label: "Blood Group",
+      value: user.bloodGroup ?? "—",
+      icon: <Droplets size={15} />,
+    },
   ];
 
   return (
-    <div className="space-y-8">
-      {/* Profile Header */}
-      <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-surface-hover ring-2 ring-border overflow-hidden">
+    <div className="dash-panel profile-card">
+      <div className="profile-card__hero">
+        <div className="profile-card__avatar">
           <Image
             src="/logo1.png"
             alt="Profile"
             width={96}
             height={96}
-            className="h-24 w-24 object-cover"
+            className="h-full w-full object-cover"
           />
         </div>
 
-        <div className="flex flex-col items-center sm:items-start">
-          <h2 className="text-2xl font-bold tracking-tight text-text-primary">
-            {user.name}
-          </h2>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            {user.bloodGroup && (
-              <Badge variant="default" className="h-6 gap-1 px-3">
-                <Droplets size={12} />
-                {user.bloodGroup}
-              </Badge>
-            )}
+        <div className="profile-card__identity">
+          <p className="profile-card__eyebrow">Donor profile</p>
+          <h2 className="profile-card__name">{user.name}</h2>
+          <div className="profile-card__badges">
+            <span className="dash-tag dash-tag--accent">
+              <Droplets size={11} />
+              {user.bloodGroup ?? "Blood group not set"}
+            </span>
+            <span className="dash-tag">Active donor</span>
           </div>
         </div>
       </div>
 
-      {/* Personal Details (fields returned by GET /auth/me) */}
-      <div className="divide-y divide-border/50 rounded-2xl border border-border bg-surface">
+      <div className="profile-details">
         {details.map((item) => (
-          <div
-            key={item.label}
-            className="flex items-start justify-between gap-4 px-4 py-3"
-          >
-            <div className="flex-1">
-              <p className="text-xs font-medium uppercase tracking-wider text-text-muted">
-                {item.label}
-              </p>
-              <div className="mt-1 flex items-center gap-2">
-                {item.icon && (
-                  <span className="shrink-0 text-text-muted">{item.icon}</span>
-                )}
-                <span className="text-base font-medium text-text-primary">
-                  {item.value}
-                </span>
-              </div>
+          <div key={item.label} className="profile-detail">
+            <span className="profile-detail__icon">{item.icon}</span>
+            <div className="profile-detail__main">
+              <p className="profile-detail__label">{item.label}</p>
+              <p className="profile-detail__value">{item.value}</p>
             </div>
           </div>
         ))}
       </div>
 
-      <Button
-        variant="primary"
-        className="w-full sm:w-auto"
-        disabled
-        title="Profile update endpoint is not implemented on the backend yet"
-      >
-        Update Profile
-      </Button>
-      <p className="text-xs text-text-muted">
-        Profile updates are not available yet — the backend does not expose an
-        update endpoint for donor profiles.
-      </p>
+      <div className="profile-card__foot">
+        <p className="profile-card__note">
+          Profile updates are not available yet — the backend does not expose an
+          update endpoint for donor profiles.
+        </p>
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled
+          title="Profile update endpoint is not implemented on the backend yet"
+        >
+          Update profile
+        </Button>
+      </div>
     </div>
   );
 }

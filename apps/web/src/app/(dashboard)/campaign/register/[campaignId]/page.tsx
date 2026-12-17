@@ -48,7 +48,7 @@ export default function RegisterCampaignPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen space-y-8 p-6 lg:p-8">
+      <main className="dash-page space-y-8">
         <div className="flex items-center justify-center py-20">
           <p className="text-text-secondary">Loading campaign details...</p>
         </div>
@@ -58,7 +58,7 @@ export default function RegisterCampaignPage() {
 
   if (error || !campaign) {
     return (
-      <main className="min-h-screen space-y-8 p-6 lg:p-8">
+      <main className="dash-page space-y-8">
         <Link
           href="/campaign"
           className="inline-flex items-center gap-2 text-sm text-text-secondary transition-colors hover:text-text-primary mb-3"
@@ -74,7 +74,7 @@ export default function RegisterCampaignPage() {
   }
 
   return (
-    <main className="min-h-screen space-y-8 p-6 lg:p-8">
+    <main className="dash-page space-y-8">
       {/* Back Link & Header */}
       <section className="mb-4">
         <Link

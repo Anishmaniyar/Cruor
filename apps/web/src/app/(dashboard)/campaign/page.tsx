@@ -148,7 +148,7 @@ export default function CampaignsPage() {
 
   if (loading) {
     return (
-      <main className="min-h-screen space-y-8 p-6 lg:p-8">
+      <main className="dash-page space-y-8">
         <div className="flex items-center justify-center py-20">
           <p className="text-text-secondary"> Loading Campaigns...</p>
         </div>
@@ -157,7 +157,7 @@ export default function CampaignsPage() {
   }
 
   return (
-    <main className="min-h-screen space-y-8 p-6 lg:p-8">
+    <main className="dash-page space-y-8">
       {/* Status Card */}
       <StatusCard
         type="campaign"

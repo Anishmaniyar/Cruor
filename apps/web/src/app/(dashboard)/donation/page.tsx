@@ -89,7 +89,7 @@ export default function DonationPage() {
 
   if (loading) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-12">
+      <main className="dash-page flex min-h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </main>
     );
@@ -97,7 +97,7 @@ export default function DonationPage() {
 
   if (error && !dashboard) {
     return (
-      <main className="min-h-screen space-y-8 p-6 lg:p-8">
+      <main className="dash-page space-y-8">
         <div className="flex flex-col gap-1">
           <h1 className="page-title">Donation History</h1>
           <p className="page-description">
@@ -121,7 +121,7 @@ export default function DonationPage() {
   }
 
   return (
-    <main className="min-h-screen space-y-8 p-6 lg:p-8">
+    <main className="dash-page space-y-8">
       {/* Page Header */}
       <div className="flex flex-col gap-1">
         <h1 className="page-title">Donation History</h1>

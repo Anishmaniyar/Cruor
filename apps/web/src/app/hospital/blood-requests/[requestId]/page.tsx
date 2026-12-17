@@ -100,7 +100,7 @@ export default function BloodRequestDetailsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="dash-page flex min-h-[40vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
@@ -108,7 +108,7 @@ export default function BloodRequestDetailsPage() {
 
   if (error || !request) {
     return (
-      <div className="p-6 lg:p-8">
+      <div className="dash-page">
         <p className="text-danger">{error ?? "Blood request not found."}</p>
       </div>
     );
@@ -160,7 +160,7 @@ export default function BloodRequestDetailsPage() {
   };
 
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       <Link href="/hospital/blood-requests" className="link-action">
         <ArrowLeft size={14} />
         Back to Blood Requests

@@ -29,6 +29,7 @@ export default function HospitalLoginForm() {
 
   const onSubmit = async (data: HospitalLogInSchemaType) => {
     form.clearErrors();
+
     const parsed = validateForm(
       hospitalLogInSchema,
       data,
@@ -38,9 +39,6 @@ export default function HospitalLoginForm() {
     if (!parsed) return;
 
     try {
-      // A failed login must surface the real API error (wrong password,
-      // backend unreachable) instead of faking a session with "demo-token",
-      // which is not a real JWT and makes every later request 401.
       const response = await loginHospital(parsed);
 
       login(

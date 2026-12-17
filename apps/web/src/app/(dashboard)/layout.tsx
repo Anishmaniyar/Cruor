@@ -8,12 +8,9 @@ export default function DashboardLayout({
 }) {
   return (
     <ProtectedRoute userType="donor" loginHref="/login">
-      <main className="min-h-screen bg-background">
-        <div className="flex">
-          <Sidebar />
-
-          <section className="flex-1">{children}</section>
-        </div>
+      <main className="app-shell">
+        <Sidebar />
+        <section className="app-shell__main">{children}</section>
       </main>
     </ProtectedRoute>
   );

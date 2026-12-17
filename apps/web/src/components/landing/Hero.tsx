@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { OverviewMock } from "./product-shots";
 
 export default function Hero() {
@@ -23,22 +23,18 @@ export default function Hero() {
           life-saving blood inventory moving.
         </p>
         <div className="hero__cta">
-          <Link href="/signup" className="btn btn--primary btn--lg">
+          <Link
+            href="/signup"
+            className="btn btn--primary btn--lg hero__btn"
+          >
             Become a donor
-            <ArrowRight size={16} />
+            <ArrowUpRight size={15} />
           </Link>
           <Link href="/hospital/login" className="hero__link">
             Hospital portal
-            <ArrowUpRight size={14} />
+            <ArrowRight size={14} />
           </Link>
         </div>
-        <div className="hero__proof">
-          <ShieldCheck size={14} />
-          <span>
-            Trusted by 10,000+ donors and 500+ hospitals across India
-          </span>
-        </div>
-
         <div className="hero__mock">
           <div className="hero__guide" aria-hidden="true" />
           <span className="hero__marker hero__marker--tl" aria-hidden="true">

@@ -41,10 +41,6 @@ export default function HospitalRegisterForm() {
     if (!parsed) return;
 
     try {
-      // A failed signup must surface the real API error (duplicate email,
-      // registration ID already taken, backend unreachable). It must NOT be
-      // turned into a fake local session: "demo-token" is not a real JWT, so
-      // every authenticated request 401s and the user is bounced to /login.
       const response = await registerHospital(parsed);
 
       signup(

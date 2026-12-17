@@ -115,7 +115,7 @@ export default function BloodRequestsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center">
+      <div className="dash-page flex min-h-[40vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
@@ -123,14 +123,14 @@ export default function BloodRequestsPage() {
 
   if (error) {
     return (
-      <div className="p-6 lg:p-8">
+      <div className="dash-page">
         <p className="text-danger">{error}</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       <div className="flex items-center justify-between">
         <BloodRequestsHeader />
         <Link href="/hospital/blood-requests/create" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">

@@ -47,9 +47,13 @@
   top: 0;
   z-index: 40;
   min-height: var(--topbar-h);
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--ground) 82%, transparent);
-  backdrop-filter: blur(12px);
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  backdrop-filter: none;
+}
+.dark .public-header {
+  border-bottom-color: transparent;
+  background: transparent;
 }
 
 .public-header__inner {
@@ -82,6 +86,17 @@
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.public-signin {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 360;
+  line-height: 18px;
+  color: #171717;
+}
+.dark .public-signin {
+  color: var(--ink);
 }
 
 .public-menu-btn {

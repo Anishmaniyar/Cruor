@@ -95,7 +95,7 @@ export default function CampaignsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="dash-page flex min-h-[40vh] items-center justify-center">
         <p className="text-text-secondary">Loading campaigns...</p>
       </div>
     );
@@ -103,7 +103,7 @@ export default function CampaignsPage() {
 
   if (error && campaigns.length === 0) {
     return (
-      <div className="space-y-6 p-6 lg:p-8">
+      <div className="dash-page space-y-6">
         <CampaignHeader />
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
           <p className="text-sm text-text-secondary">{error}</p>
@@ -116,7 +116,7 @@ export default function CampaignsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       <CampaignHeader />
 
       <div className="flex items-center justify-between">

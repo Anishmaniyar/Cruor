@@ -36,6 +36,10 @@ function loadFromStorage(): AuthState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
+      if (!localStorage.getItem(TOKEN_KEY)) {
+        localStorage.removeItem(STORAGE_KEY);
+        return { user: null, userType: null, isAuthenticated: false };
+      }
       return {
         user: parsed.user ?? null,
         userType: parsed.userType ?? null,
@@ -94,11 +98,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    // Invalidate the httpOnly cookies on the backend (fire-and-forget).
     const request =
-      state.userType === "hospital"
-        ? logoutHospital()
-        : logoutUser();
+      state.userType === "hospital" ? logoutHospital() : logoutUser();
 
     request.catch(() => {
       // Even if the API call fails, we still clear the local session.

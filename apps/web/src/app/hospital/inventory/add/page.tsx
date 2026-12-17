@@ -4,7 +4,7 @@ import AddBloodUnitForm from "@/components/hospital/inventory/AddBloodUnitForm";
 
 export default function AddBloodUnitPage() {
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       <Link href="/hospital/inventory" className="link-action">
         <ArrowLeft size={14} />
         Back to Inventory

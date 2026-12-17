@@ -1,36 +1,20 @@
-import {
-  UserPlus,
-  CalendarCheck,
-  Droplets,
-  PackageCheck,
-  Heart,
-} from "lucide-react";
+import { UserPlus, Droplets, Building2 } from "lucide-react";
 
 const steps = [
   {
     icon: UserPlus,
     title: "Register",
-    desc: "Create your donor or hospital account in a couple of minutes.",
-  },
-  {
-    icon: CalendarCheck,
-    title: "Book or join",
-    desc: "Schedule an appointment or join a donation drive near you.",
+    desc: "Donors and hospitals create their accounts and set up their profiles.",
   },
   {
     icon: Droplets,
     title: "Donate",
-    desc: "Visit the hospital and complete your blood donation.",
+    desc: "Donors discover donation opportunities, check eligibility and book appointments.",
   },
   {
-    icon: PackageCheck,
-    title: "Inventory updated",
-    desc: "Blood units are added to the hospital's inventory instantly.",
-  },
-  {
-    icon: Heart,
-    title: "Lives saved",
-    desc: "Blood reaches patients across hospitals when they need it.",
+    icon: Building2,
+    title: "Coordinate",
+    desc: "Hospitals record donations, manage blood inventory and coordinate blood requirements with other hospitals.",
   },
 ];
 
@@ -44,7 +28,7 @@ export default function HowItWorks() {
             From sign-up to saving lives
           </h2>
           <p className="landing-heading__sub">
-            A simple, transparent process that keeps donors and hospitals in
+            A simple three-step journey that keeps donors and hospitals in
             sync.
           </p>
         </div>

@@ -1,12 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import AccountSidebar from "@/components/hospital/account/AccountSidebar";
 import ProfileInformation from "@/components/hospital/account/ProfileInformation";
 import VerificationStatus from "@/components/hospital/account/VerificationStatus";
 import SecuritySettings from "@/components/hospital/account/SecuritySettings";
 import HospitalInformation from "@/components/hospital/account/HospitalInformation";
 import type { AccountSection } from "@/components/hospital/account/AccountSidebar";
+import { useCurrentHospital } from "@/lib/use-current-hospital";
 
 const SECTION_MAP: Record<AccountSection, React.FC> = {
   profile: ProfileInformation,
@@ -19,30 +22,40 @@ const SECTION_MAP: Record<AccountSection, React.FC> = {
 
 export default function HospitalAccountPage() {
   const [activeSection, setActiveSection] = useState<AccountSection>("profile");
+  const { hospital } = useCurrentHospital();
   const ActiveComponent = SECTION_MAP[activeSection];
 
   return (
-    <main className="min-h-screen space-y-6 p-6 lg:p-8">
-      {/* Page Header */}
-      <div className="flex flex-col gap-1">
-        <h1 className="page-title">Hospital Account</h1>
-        <p className="page-description">
-          Manage your hospital profile and settings.
-        </p>
-      </div>
-
-      {/* Two-column layout */}
-      <div className="flex flex-col gap-6 lg:flex-row">
-        {/* Left: Sidebar */}
-        <div className="w-full shrink-0 lg:w-64">
-          <AccountSidebar
-            activeSection={activeSection}
-            onSectionChange={setActiveSection}
-          />
+    <main className="dash-page">
+      <header className="dash-head">
+        <div className="dash-head__copy">
+          <p className="dash-head__eyebrow">Hospital account</p>
+          <h1 className="dash-head__title">
+            {hospital?.name ?? "Account settings"}
+          </h1>
+          <p className="dash-head__sub">
+            Manage your hospital profile, verification, information and account
+            security from one place.
+          </p>
         </div>
 
-        {/* Right: Content */}
-        <div className="flex-1">
+        <div className="dash-head__actions">
+          <Link
+            href="/hospital/dashboard"
+            className="dash-action dash-action--secondary"
+          >
+            <ArrowLeft size={14} /> Back to dashboard
+          </Link>
+        </div>
+      </header>
+
+      <div className="profile-layout">
+        <AccountSidebar
+          activeSection={activeSection}
+          onSectionChange={setActiveSection}
+        />
+
+        <div className="profile-content">
           <ActiveComponent />
         </div>
       </div>

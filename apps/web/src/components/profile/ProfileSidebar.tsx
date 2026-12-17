@@ -27,7 +27,7 @@ interface ProfileSidebarProps {
 }
 
 const navItems: { id: Section; label: string; icon: LucideIcon }[] = [
-  { id: "profile", label: "Profile", icon: User },
+  { id: "profile", label: "Overview", icon: User },
   { id: "personal", label: "Personal Information", icon: User },
   { id: "medical", label: "Medical Information", icon: Heart },
   { id: "security", label: "Security", icon: Shield },
@@ -38,42 +38,45 @@ const navItems: { id: Section; label: string; icon: LucideIcon }[] = [
 
 export default function ProfileSidebar({ activeSection, onSectionChange }: ProfileSidebarProps) {
   return (
-    <nav className="flex flex-col gap-1">
-      {navItems.map((item) => {
-        const isActive = activeSection === item.id;
-        const Icon = item.icon;
+    <nav className="dash-panel profile-nav-panel" aria-label="Profile sections">
+      <p className="profile-nav__eyebrow">Settings</p>
+      <div className="profile-nav">
+        {navItems.map((item) => {
+          const isActive = activeSection === item.id;
+          const Icon = item.icon;
 
-        return (
-          <button
-            key={item.id}
-            onClick={() => onSectionChange(item.id)}
-            className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all text-left ${
-              isActive
-                ? "bg-surface-hover text-text-primary"
-                : "text-text-secondary hover:bg-surface-hover hover:text-text-primary"
-            }`}
-          >
-            <Icon size={16} />
-            <span>{item.label}</span>
-          </button>
-        );
-      })}
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSectionChange(item.id)}
+              className={`profile-nav__item ${
+                isActive ? "profile-nav__item--active" : ""
+              }`}
+            >
+              <span className="profile-nav__icon">
+                <Icon size={16} />
+              </span>
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
 
-      {/* Separator */}
-      <div className="my-3 border-t border-border" />
+        <div className="profile-nav__divider" />
 
-      {/* Delete Account */}
-      <button
-        onClick={() => onSectionChange("delete")}
-        className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all text-left ${
-          activeSection === "delete"
-            ? "bg-danger/10 text-danger"
-            : "text-text-secondary hover:bg-danger/10 hover:text-danger"
-        }`}
-      >
-        <Trash2 size={16} />
-        <span>Delete Account</span>
-      </button>
+        <button
+          type="button"
+          onClick={() => onSectionChange("delete")}
+          className={`profile-nav__item profile-nav__item--danger ${
+            activeSection === "delete" ? "profile-nav__item--active" : ""
+          }`}
+        >
+          <span className="profile-nav__icon">
+            <Trash2 size={16} />
+          </span>
+          <span>Delete Account</span>
+        </button>
+      </div>
     </nav>
   );
 }

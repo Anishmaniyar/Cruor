@@ -38,10 +38,6 @@ export default function SignupForm() {
     if (!parsed) return;
 
     try {
-      // A failed signup must surface the real API error (email already
-      // registered, weak password, backend unreachable) instead of faking a
-      // session with "demo-token", which is not a real JWT and makes every
-      // later request 401.
       const response = await registerUser(parsed);
 
       signup(

@@ -15,7 +15,7 @@ export default function BookingHospitalPage() {
   const { hospitalId } = useParams();
 
   return (
-    <main className="min-h-screen space-y-8 p-6 lg:p-8">
+    <main className="dash-page space-y-8">
       <BookingHeader />
 
       <div className="grid lg:grid-cols-5 gap-6">

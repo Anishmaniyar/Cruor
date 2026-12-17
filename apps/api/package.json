@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "typecheck": "tsc --noEmit",
     "db:push": "npx prisma db push",
+    "db:seed": "node prisma/seed.js",
     "db:gen": "npx prisma generate",
     "test": "vitest run",
     "test:watch": "vitest watch",

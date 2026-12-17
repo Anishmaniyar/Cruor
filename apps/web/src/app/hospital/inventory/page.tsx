@@ -119,7 +119,7 @@ export default function InventoryPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="dash-page flex min-h-[40vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
@@ -127,7 +127,7 @@ export default function InventoryPage() {
 
   if (error && bloodUnits.length === 0) {
     return (
-      <div className="space-y-6 p-6 lg:p-8">
+      <div className="dash-page space-y-6">
         <InventoryHeader />
         <div className="rounded-2xl border border-border bg-surface p-8 text-center">
           <p className="text-sm text-text-secondary">{error}</p>
@@ -145,7 +145,7 @@ export default function InventoryPage() {
   }
 
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       <InventoryHeader />
 
       <InventoryStatistics

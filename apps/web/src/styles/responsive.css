@@ -93,10 +93,16 @@
     padding: 14px 8px;
   }
   .steps-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
   .feature-grid {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .feature-group--hospital .feature-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .network-tracks {
+    grid-template-columns: 1fr;
   }
   .showcases {
     padding: 64px 20px 24px;
@@ -125,7 +131,9 @@
 
 @media (max-width: 640px) {
   .hero__title {
-    font-size: clamp(32px, 10vw, 46px);
+    font-size: clamp(32px, 10vw, 44px);
+    line-height: 1.05;
+    letter-spacing: -0.055em;
   }
   .hero__sub {
     font-size: 14px;
@@ -145,6 +153,10 @@
   .elig {
     padding-top: 64px;
     padding-bottom: 64px;
+  }
+  .elig--embedded {
+    margin-bottom: 40px;
+    padding: 24px 0 0;
   }
   .elig__title {
     font-size: 27px;
@@ -181,11 +193,37 @@
     gap: 10px;
     margin-bottom: 34px;
   }
+  .feature-group--hospital .feature-grid {
+    grid-template-columns: 1fr;
+  }
   .feature-card {
     padding: 15px 14px;
   }
   .feature-group .showcase {
     margin-bottom: 36px;
+  }
+  .showcase-steps {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .shot-coord-grid {
+    grid-template-columns: 1fr;
+  }
+  .shot-flow__label {
+    font-size: 8px;
+  }
+  .network-section {
+    padding: 56px 16px 64px;
+  }
+  .network-board {
+    padding: 16px;
+    border-radius: 24px;
+  }
+  .network-track {
+    padding: 16px;
+  }
+  .network-caption {
+    padding: 12px 14px;
   }
   .chip {
     height: 26px;
@@ -211,22 +249,53 @@
     font-size: 9px;
   }
   .shot-kpi {
-    padding: 9px 10px;
+    padding: 0 10px;
     gap: 4px;
+  }
+  .shot-kpi:first-child {
+    padding-left: 0;
   }
   .shot-kpi__label {
     font-size: 8px;
-    letter-spacing: 0.04em;
-  }
-  .shot-kpi__icon {
-    width: 20px;
-    height: 20px;
   }
   .shot-kpi__value {
     font-size: 16px;
   }
   .shot-kpi__hint {
     font-size: 8.5px;
+  }
+  .shot-main--dash {
+    padding: 12px;
+  }
+  .shot-dash-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+  .shot-dash-title {
+    font-size: 18px;
+  }
+  .shot-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 12px;
+    padding-bottom: 10px;
+  }
+  .shot-metric {
+    padding-right: 8px;
+  }
+  .shot-metric + .shot-metric {
+    padding-left: 8px;
+  }
+  .shot-metric:nth-child(odd) {
+    padding-left: 0;
+    border-left: none;
+  }
+  .shot-metric__value {
+    font-size: 18px;
+  }
+  .shot-dash-grid {
+    grid-template-columns: 1fr;
   }
   .shot-row {
     padding: 8px 9px;

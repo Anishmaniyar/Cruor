@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 import ProfileSidebar from "@/components/profile/ProfileSidebar";
 import ProfileOverview from "@/components/profile/ProfileOverview";
 import PersonalInformation from "@/components/profile/PersonalInformation";
@@ -10,6 +12,7 @@ import NotificationSettings from "@/components/profile/NotificationSettings";
 import PrivacySettings from "@/components/profile/PrivacySettings";
 import AboutSection from "@/components/profile/AboutSection";
 import DeleteAccountCard from "@/components/profile/DeleteAccountCard";
+import { useCurrentUser } from "@/lib/use-current-user";
 
 type Section =
   | "profile"
@@ -34,30 +37,38 @@ const SECTION_MAP: Record<Section, React.FC> = {
 
 export default function ProfilePage() {
   const [activeSection, setActiveSection] = useState<Section>("profile");
+  const { user } = useCurrentUser();
   const ActiveComponent = SECTION_MAP[activeSection];
 
   return (
-    <main className="min-h-screen space-y-6 p-6 lg:p-8">
-      {/* Page Header */}
-      <div className="flex flex-col gap-1">
-        <h1 className="page-title">Profile</h1>
-        <p className="page-description">
-          Manage your account, medical information and security.
-        </p>
-      </div>
-
-      {/* Two-column layout */}
-      <div className="flex flex-col gap-6 lg:flex-row">
-        {/* Left: Sidebar */}
-        <div className="w-full shrink-0 lg:w-64">
-          <ProfileSidebar
-            activeSection={activeSection}
-            onSectionChange={setActiveSection}
-          />
+    <main className="dash-page">
+      <header className="dash-head">
+        <div className="dash-head__copy">
+          <p className="dash-head__eyebrow">Donor account</p>
+          <h1 className="dash-head__title">{user?.name ?? "Your profile"}</h1>
+          <p className="dash-head__sub">
+            Manage your personal details, medical information, notifications and
+            security from one place.
+          </p>
         </div>
 
-        {/* Right: Content */}
-        <div className="flex-1">
+        <div className="dash-head__actions">
+          <Link
+            href="/dashboard"
+            className="dash-action dash-action--secondary"
+          >
+            <ArrowLeft size={14} /> Back to dashboard
+          </Link>
+        </div>
+      </header>
+
+      <div className="profile-layout">
+        <ProfileSidebar
+          activeSection={activeSection}
+          onSectionChange={setActiveSection}
+        />
+
+        <div className="profile-content">
           <ActiveComponent />
         </div>
       </div>

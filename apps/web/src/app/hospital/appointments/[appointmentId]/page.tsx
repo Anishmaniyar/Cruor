@@ -115,7 +115,7 @@ export default function AppointmentDetailsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
+      <div className="dash-page flex min-h-[50vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
@@ -123,7 +123,7 @@ export default function AppointmentDetailsPage() {
 
   if (error || !appointment) {
     return (
-      <div className="space-y-6 p-6 lg:p-8">
+      <div className="dash-page space-y-6">
         <Link href="/hospital/appointments" className="link-action">
           <ArrowLeft size={14} />
           Back to Appointments
@@ -143,7 +143,7 @@ export default function AppointmentDetailsPage() {
   const statusDisplay: AppointmentStatus = displayStatus(appointment.status);
 
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       {/* Back Navigation */}
       <Link href="/hospital/appointments" className="link-action">
         <ArrowLeft size={14} />

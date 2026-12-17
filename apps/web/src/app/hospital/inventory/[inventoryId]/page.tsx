@@ -60,7 +60,7 @@ export default function InventoryDetailsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
+      <div className="dash-page flex min-h-[40vh] items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
@@ -68,7 +68,7 @@ export default function InventoryDetailsPage() {
 
   if (error || !unit) {
     return (
-      <div className="space-y-6 p-6 lg:p-8">
+      <div className="dash-page space-y-6">
         <Link href="/hospital/inventory" className="link-action">
           <ArrowLeft size={14} />
           Back to Inventory
@@ -91,7 +91,7 @@ export default function InventoryDetailsPage() {
   }
 
   return (
-    <div className="space-y-6 p-6 lg:p-8">
+    <div className="dash-page space-y-6">
       <Link href="/hospital/inventory" className="link-action">
         <ArrowLeft size={14} />
         Back to Inventory
