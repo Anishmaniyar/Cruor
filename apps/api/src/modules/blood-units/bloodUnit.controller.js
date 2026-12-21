@@ -31,13 +31,17 @@ export const bloodUnitInventory = asyncHandler(async (req, res, next) => {
       status,
     );
 
+  // getHospitalInventoryService returns a grouped array
+  // [{ bloodGroup, _count: { id } }, ...].
+  const grouped = Array.isArray(inventoryData) ? inventoryData : [];
+
   return res.status(200).json({
     status: "success",
     data: {
-      total: inventoryData.total,
+      total: grouped.length,
       page: parseInt(page) || 1,
       limit: parseInt(limit) || 10,
-      inventoryData: inventoryData.inventoryData,
+      inventoryData: grouped,
     },
     message: "Blood units data fetched successfully",
   });

@@ -241,7 +241,7 @@ export const updateTransferStatusService = async (
 
   const updatedTransfer = await prisma.$transaction(async (tx) => {
     const updated =
-      await BloodTransferRepository.updateTransferStatusRepository(
+      await BloodTransferRepository.updateTransferStatusTxRepository(
         tx,
         transferId,
         newStatus,
@@ -275,12 +275,13 @@ export const updateTransferStatusService = async (
 
   if (newStatus === "DISPATCHED") {
     await NotificationService.send({
-      type: NotificationType.TRANSFER_DISPATCHED,
+      type: NotificationType.BLOOD_TRANSFER_DISPATCHED,
       recipient: {
         hospitalId: transfer.destinationHospitalId,
       },
       payload: {
         sourceHospitalName: transfer.sourceHospital.name,
+        destinationHospitalName: transfer.destinationHospital.name,
         bloodGroup: transfer.bloodRequest.bloodGroup,
         unitsTransferred: transfer.unitsTransferred,
       },
@@ -289,11 +290,12 @@ export const updateTransferStatusService = async (
 
   if (newStatus === "RECEIVED") {
     await NotificationService.send({
-      type: NotificationType.TRANSFER_RECEIVED,
+      type: NotificationType.BLOOD_TRANSFER_RECEIVED,
       recipient: {
         hospitalId: transfer.sourceHospitalId,
       },
       payload: {
+        sourceHospitalName: transfer.sourceHospital.name,
         destinationHospitalName: transfer.destinationHospital.name,
         bloodGroup: transfer.bloodRequest.bloodGroup,
         unitsTransferred: transfer.unitsTransferred,
@@ -303,11 +305,12 @@ export const updateTransferStatusService = async (
 
   if (newStatus === "COMPLETED") {
     await NotificationService.send({
-      type: NotificationType.TRANSFER_COMPLETED,
+      type: NotificationType.BLOOD_TRANSFER_COMPLETED,
       recipient: {
         hospitalId: transfer.sourceHospitalId,
       },
       payload: {
+        sourceHospitalName: transfer.sourceHospital.name,
         destinationHospitalName: transfer.destinationHospital.name,
         bloodGroup: transfer.bloodRequest.bloodGroup,
         unitsTransferred: transfer.unitsTransferred,
@@ -315,12 +318,13 @@ export const updateTransferStatusService = async (
     });
 
     await NotificationService.send({
-      type: NotificationType.TRANSFER_COMPLETED,
+      type: NotificationType.BLOOD_TRANSFER_COMPLETED,
       recipient: {
         hospitalId: transfer.destinationHospitalId,
       },
       payload: {
         sourceHospitalName: transfer.sourceHospital.name,
+        destinationHospitalName: transfer.destinationHospital.name,
         bloodGroup: transfer.bloodRequest.bloodGroup,
         unitsTransferred: transfer.unitsTransferred,
       },

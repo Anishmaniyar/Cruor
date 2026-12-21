@@ -7,7 +7,7 @@ export const getUserData = async (userId) => {
     },
     select: {
       id: true,
-      dataOfBirth: true,
+      dateOfBirth: true,
       gender: true,
       bloodGroup: true,
     },
@@ -25,7 +25,7 @@ export const getDonationData = async (userId) => {
     },
     select: {
       donationDate: true,
-      bloodUnit: {
+      bloodUnits: {
         select: {
           componentType: true,
         },

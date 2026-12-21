@@ -1,0 +1,17 @@
+services:
+  web:
+    build:
+      context: ../../apps/web
+      dockerfile: Dockerfile
+    container_name: cruor-web
+    restart: unless-stopped
+    env_file:
+      - ../../apps/web/.env
+    ports:
+      - "3002:3000"
+    depends_on:
+      - api
+    volumes:
+      - ../../apps/web:/usr/src/app
+      - /usr/src/app/node_modules
+      - /usr/src/app/.next

@@ -18,8 +18,8 @@
 
     // 4. Other Outputs
     "sourceMap": true,
-    "declaration": true,
-    "declarationMap": true,
+    "declaration": false,
+    "declarationMap": false,
 
     // 5. Stricter Typechecking Options
     "noUncheckedIndexedAccess": true,

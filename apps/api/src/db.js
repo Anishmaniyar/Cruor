@@ -2,6 +2,7 @@ import "dotenv/config";
 
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import ws from "ws";
 
@@ -14,9 +15,10 @@ if (!connectionString) {
   throw new Error("DATABASE_URL is not defined");
 }
 
-const adapter = new PrismaNeon({
-  connectionString,
-});
+const adapter =
+  process.env.DATABASE_ADAPTER === "pg"
+    ? new PrismaPg({ connectionString })
+    : new PrismaNeon({ connectionString });
 
 const prisma = new PrismaClient({
   adapter,

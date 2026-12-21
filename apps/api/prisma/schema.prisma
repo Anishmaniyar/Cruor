@@ -342,7 +342,7 @@ model HealthScreening {
   hasFever         Boolean
   takingMedication Boolean
 
-  recentTatto      Boolean
+  recentTattoo      Boolean
   tattooDate       DateTime?
 
   recentSurgery    Boolean
@@ -435,6 +435,12 @@ enum NotificationType {
   TRANSFER_DISPATCHED
   TRANSFER_RECEIVED
   TRANSFER_COMPLETED
+
+  BLOOD_TRANSFER_CREATED
+  BLOOD_TRANSFER_DISPATCHED
+  BLOOD_TRANSFER_RECEIVED
+  BLOOD_TRANSFER_COMPLETED
+  BLOOD_TRANSFER_CANCELLED
 
   SYSTEM
 }

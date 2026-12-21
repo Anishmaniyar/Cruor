@@ -18,6 +18,7 @@ export const send = async (data) => {
 
   const createNotification = await NotificationRepository.createNotification({
     userId: recipient.userId,
+    hospitalId: recipient.hospitalId,
 
     title: notification.title,
 
