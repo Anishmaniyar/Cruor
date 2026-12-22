@@ -49,7 +49,8 @@ export const getBloodTransferById = async (id: string) => {
 
 export const createBloodTransfer = async (requestId: string) => {
   const response = await api.post<ApiResponse<BloodTransfer>>(
-    `/blood-transfers/${requestId}`,
+    "/blood-transfers",
+    { requestId },
   );
   return response.data;
 };

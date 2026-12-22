@@ -7,7 +7,11 @@ import BloodRequestFilters from "@/components/hospital/blood-requests/BloodReque
 import BloodRequestTable from "@/components/hospital/blood-requests/BloodRequestTable";
 import EmptyRequestState from "@/components/hospital/blood-requests/EmptyRequestState";
 import type { BloodRequest } from "@/components/hospital/blood-requests/BloodRequestTable";
-import { getAvailableBloodRequests } from "@/services/bloodRequest.services";
+import {
+  getAvailableBloodRequests,
+  getMyBloodRequests,
+  type BloodRequest as ApiBloodRequest,
+} from "@/services/bloodRequest.services";
 import { getErrorMessage } from "@/lib/error";
 
 
@@ -43,25 +47,34 @@ function mapPriority(priority: string): BloodRequest["priority"] {
 export default function BloodRequestsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
-  const [requests, setRequests] = useState<BloodRequest[]>([]);
+  const [tab, setTab] = useState<"available" | "mine">("available");
+  const [availableRequests, setAvailableRequests] = useState<BloodRequest[]>([]);
+  const [myRequests, setMyRequests] = useState<BloodRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    getAvailableBloodRequests()
-      .then((res) => {
+
+    const toRow = (r: ApiBloodRequest, hospital: string): BloodRequest => ({
+      id: r.id,
+      requestingHospital: hospital,
+      bloodGroup: r.bloodGroup,
+      component: "Whole Blood",
+      unitsRequested: r.unitsRequired,
+      priority: mapPriority(r.priority),
+      status: mapStatus(r.status),
+    });
+
+    Promise.all([getAvailableBloodRequests(), getMyBloodRequests()])
+      .then(([availableRes, myRes]) => {
         if (!mounted) return;
-        const mapped: BloodRequest[] = (res.data ?? []).map((r) => ({
-          id: r.id,
-          requestingHospital: r.requestingHospital?.name ?? "Unknown Hospital",
-          bloodGroup: r.bloodGroup,
-          component: "Whole Blood",
-          unitsRequested: r.unitsRequired,
-          priority: mapPriority(r.priority),
-          status: mapStatus(r.status),
-        }));
-        setRequests(mapped);
+        setAvailableRequests(
+          (availableRes.data ?? []).map((r) =>
+            toRow(r, r.requestingHospital?.name ?? "Unknown Hospital"),
+          ),
+        );
+        setMyRequests((myRes.data ?? []).map((r) => toRow(r, "Your hospital")));
         setError(null);
       })
       .catch((err) => {
@@ -71,10 +84,13 @@ export default function BloodRequestsPage() {
       .finally(() => {
         if (mounted) setLoading(false);
       });
+
     return () => {
       mounted = false;
     };
   }, []);
+
+  const requests = tab === "available" ? availableRequests : myRequests;
 
   const filteredRequests = useMemo(() => {
     let filtered = requests;
@@ -136,6 +152,29 @@ export default function BloodRequestsPage() {
         <Link href="/hospital/blood-requests/create" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
           Create Request
         </Link>
+      </div>
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setTab("available")}
+          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            tab === "available"
+              ? "bg-primary text-primary-foreground"
+              : "border border-border bg-surface text-text-secondary hover:text-text-primary"
+          }`}
+        >
+          Available Requests ({availableRequests.length})
+        </button>
+        <button
+          onClick={() => setTab("mine")}
+          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            tab === "mine"
+              ? "bg-primary text-primary-foreground"
+              : "border border-border bg-surface text-text-secondary hover:text-text-primary"
+          }`}
+        >
+          My Requests ({myRequests.length})
+        </button>
       </div>
 
       <BloodRequestFilters

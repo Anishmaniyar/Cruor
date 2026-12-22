@@ -1,5 +1,7 @@
 import * as appointmentRepository from "./appointment.repository.js";
 import AppError from "../../utils/appError.js";
+import prisma from "../../db.js";
+import { checkEligibilityService } from "../eligibility/eligibility.service.js";
 import { logger } from "../../utils/logger.js";
 import * as NotificationService from "../notifications/notification.service.js";
 import { NotificationType } from "../notifications/notification.constants.js";
@@ -10,6 +12,21 @@ export const bookAppointmentService = async (data) => {
   const hospitalExists = await appointmentRepository.hospitalExists(hospitalId);
   if (!hospitalExists) {
     throw new AppError("Hospital does not exist", 404);
+  }
+
+  // Business rule: only eligible donors may book a donation appointment.
+  const eligibility = await checkEligibilityService(userId);
+  if (!eligibility.eligible) {
+    const reason =
+      (eligibility.reasons && eligibility.reasons.length > 0
+        ? eligibility.reasons.join(" ")
+        : null) ||
+      (eligibility.nextEligibleDate
+        ? `You can donate again after ${new Date(
+            eligibility.nextEligibleDate,
+          ).toDateString()}.`
+        : "You are not currently eligible to donate.");
+    throw new AppError(reason, 400);
   }
 
   // const hospitalVerified =
@@ -40,36 +57,76 @@ export const bookAppointmentService = async (data) => {
   }
 
   // Business rule: a user can only have ONE active (BOOKED/CONFIRMED)
-  // appointment at a time, regardless of date.
-  const activeAppointment =
-    await appointmentRepository.findActiveUserAppointment(userId);
-  if (activeAppointment) {
-    throw new AppError(
-      "You already have an active appointment. Complete or cancel it before booking another one.",
-      409,
-    );
-  }
+  // appointment at a time, regardless of date, and a slot cannot be double-booked.
+  // Run both checks and the insert inside a serializable transaction so concurrent
+  // booking attempts cannot both succeed.
+  let appointment;
+  try {
+    appointment = await prisma.$transaction(
+      async (tx) => {
+        const activeAppointment = await tx.appointment.findFirst({
+          where: {
+            userId,
+            status: { in: ["BOOKED", "CONFIRMED"] },
+          },
+        });
+        if (activeAppointment) {
+          throw new AppError(
+            "You already have an active appointment. Complete or cancel it before booking another one.",
+            409,
+          );
+        }
 
-  const slotConflict = await appointmentRepository.findConflictingSlot(
-    hospitalId,
-    appointmentDate,
-    appointmentTime,
-  );
-  if (slotConflict) {
-    throw new AppError(
-      "This time slot is already fully booked at this hospital",
-      409,
-    );
-  }
+        const slotConflict = await tx.appointment.findFirst({
+          where: {
+            hospitalId,
+            appointmentDate,
+            appointmentTime,
+            status: { in: ["BOOKED", "CONFIRMED"] },
+          },
+        });
+        if (slotConflict) {
+          throw new AppError(
+            "This time slot is already fully booked at this hospital",
+            409,
+          );
+        }
 
-  const appointment =
-    await appointmentRepository.createConstAppointmentRepository({
-      userId,
-      hospitalId,
-      appointmentDate,
-      appointmentTime,
-      status: "BOOKED",
-    });
+        return await tx.appointment.create({
+          data: {
+            userId,
+            hospitalId,
+            appointmentDate,
+            appointmentTime,
+            status: "BOOKED",
+          },
+          include: {
+            hospital: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        });
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch (error) {
+    // A serializable write conflict means another request took the slot.
+    if (
+      error &&
+      (error.code === "P2034" ||
+        String(error.message).includes("TransactionWriteConflict") ||
+        String(error.message).includes("could not serialize"))
+    ) {
+      throw new AppError(
+        "This time slot is already fully booked at this hospital",
+        409,
+      );
+    }
+    throw error;
+  }
 
   // await NotificationService.send({
   //   type: NotificationType.APPOINTMENT_BOOKED,
@@ -89,8 +146,8 @@ export const bookAppointmentService = async (data) => {
 };
 
 export const getMyAppointmentsService = async (userId, role, page = 1, limit = 10, status) => {
-  if (role === "HOSPITAL") {
-    return await appointmentRepository.findHospitalAppointmentsPaginated(userId, page, limit, status);
+  if (role !== "USER") {
+    throw new AppError("You do not have permission to view these appointments", 403);
   }
   return await appointmentRepository.findAppointmentsPaginated(userId, page, limit, status);
 };
@@ -102,20 +159,17 @@ export const getAppointmentByIdService = async (id, actorId, role) => {
     throw new AppError("Appointment not found", 404);
   }
 
-  if (role === "USER" && appointment.userId !== actorId) {
-    throw new AppError(
-      "You do not have permission to view this appointment",
-      403,
-    );
+  if (role === "USER" && appointment.userId === actorId) {
+    return appointment;
   }
-  if (role === "HOSPITAL" && appointment.hospitalId !== actorId) {
-    throw new AppError(
-      "You do not have permission to view this appointment",
-      403,
-    );
+  if (role === "HOSPITAL" && appointment.hospitalId === actorId) {
+    return appointment;
   }
 
-  return appointment;
+  throw new AppError(
+    "You do not have permission to view this appointment",
+    403,
+  );
 };
 
 export const cancelAppointmentService = async (
@@ -129,13 +183,10 @@ export const cancelAppointmentService = async (
     throw new AppError("Appointment not found", 404);
   }
 
-  if (role === "USER" && appointment.userId !== actorId) {
-    throw new AppError(
-      "You do not have permission to cancel this appointment",
-      403,
-    );
-  }
-  if (role === "HOSPITAL" && appointment.hospitalId !== actorId) {
+  if (
+    !(role === "USER" && appointment.userId === actorId) &&
+    !(role === "HOSPITAL" && appointment.hospitalId === actorId)
+  ) {
     throw new AppError(
       "You do not have permission to cancel this appointment",
       403,

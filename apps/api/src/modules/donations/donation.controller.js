@@ -12,7 +12,7 @@ export const donationAppointment = asyncHandler(async (req, res, next) => {
     appointmentId,
     hospitalId,
     req.body,
-    idempotencyKey ? idempotencyKey[0] : undefined,
+    idempotencyKey,
   );
 
   logger.info(
@@ -57,7 +57,7 @@ export const donationCampaign = asyncHandler(async (req, res, next) => {
     hospitalId,
     registrationId,
     req.body,
-    idempotencyKey ? idempotencyKey[0] : undefined,
+    idempotencyKey ? String(idempotencyKey) : undefined,
   );
 
   logger.info(
@@ -204,6 +204,7 @@ export const viewDashboardPageData = asyncHandler(async (req, res) => {
   const dashboard = await DonationService.viewDashboardPageService(userId);
 
   res.status(200).json({
+    status: "success",
     success: true,
     message: "Donation dashboard fetched successfully",
     data: dashboard,

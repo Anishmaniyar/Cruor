@@ -192,4 +192,52 @@ describe("Appointments (integration)", () => {
       .set(authHeader(donorToken))
       .expect(400);
   });
+
+  it("hospital cancels an appointment it owns via the hospital route", async () => {
+    const { hospital, token: hospitalToken } = await createHospital({
+      email: "hosp-cancelroute@example.com",
+    });
+    const { token: donorToken } = await createDonor({
+      email: "donor-cancelroute@example.com",
+    });
+
+    const date = futureDate();
+    const bookRes = await request(app)
+      .post("/api/v1/appointments")
+      .set(authHeader(donorToken))
+      .send({ hospitalId: hospital.id, appointmentDate: date, appointmentTime: "10:00" })
+      .expect(201);
+    const id = bookRes.body.data.appointment.id;
+
+    const cancelRes = await request(app)
+      .patch(`/api/v1/appointments/hospital-my/${id}/cancel`)
+      .set(authHeader(hospitalToken))
+      .expect(200);
+    expect(cancelRes.body.data.appointment.status).toBe("CANCELLED");
+  });
+
+  it("hospital cannot cancel another hospital's appointment", async () => {
+    const { hospital } = await createHospital({
+      email: "hosp-cancelvictim@example.com",
+    });
+    const { hospital: otherHospital, token: otherToken } = await createHospital({
+      email: "hosp-cancelattacker@example.com",
+    });
+    const { token: donorToken } = await createDonor({
+      email: "donor-cancelvictim@example.com",
+    });
+
+    const date = futureDate();
+    const bookRes = await request(app)
+      .post("/api/v1/appointments")
+      .set(authHeader(donorToken))
+      .send({ hospitalId: hospital.id, appointmentDate: date, appointmentTime: "10:00" })
+      .expect(201);
+    const id = bookRes.body.data.appointment.id;
+
+    await request(app)
+      .patch(`/api/v1/appointments/hospital-my/${id}/cancel`)
+      .set(authHeader(otherToken))
+      .expect(403);
+  });
 });

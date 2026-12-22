@@ -1,8 +1,34 @@
 import { Queue } from "bullmq";
-import { redisConnection } from "../../config/redis.js";
+import {
+  isRedisEnabled,
+  redisConnection,
+} from "../../config/redis.js";
+import { logger } from "../../utils/logger.js";
 
-export const notificationQueue = new Queue("notificationQueue", {
-  connection: redisConnection,
-});
+function createQueue() {
+  const queue = new Queue("notificationQueue", {
+    connection: redisConnection,
+  });
 
-console.log("📬 Bull MQ - Notification Queue initialized");
+  // Without this listener a Redis outage turns into an unhandled "error"
+  // event, which stops the process.
+  queue.on("error", (error) => {
+    logger.error(
+      { event: "notification.queue_error", error: error.message },
+      "NOTIFICATION QUEUE ERROR",
+    );
+  });
+
+  return queue;
+}
+
+// Inert queue used when Redis is disabled or missing. It keeps the same `add`
+// and `close` methods so callers do not need to check the mode.
+const disabledQueue = {
+  add: async () => null,
+  close: async () => {},
+};
+
+export const notificationQueue = isRedisEnabled
+  ? createQueue()
+  : disabledQueue;

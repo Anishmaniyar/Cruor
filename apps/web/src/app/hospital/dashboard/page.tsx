@@ -17,130 +17,39 @@ import {
 import { getHospitalInventory, type InventoryGroup } from "@/services/bloodUnit.services";
 import { BLOOD_GROUPS } from "@/lib/blood-unit-utils";
 import { useAuth } from "@/lib/auth-context";
+import { getHospitalDashboard } from "@/services/hospitalDashboard.services";
+import { getHospitalAppointments } from "@/services/appointment.services";
+import { getHospitalCampaigns } from "@/services/campaign.services";
+import { getAvailableBloodRequests } from "@/services/bloodRequest.services";
+import { formatAppointmentDate, formatAppointmentTime } from "@/lib/appointment-utils";
 
-const todayAppointments = [
-  {
-    id: "apt-1",
-    donorName: "Ravi Sharma",
-    time: "09:00 AM",
-    bloodGroup: "O+",
-    status: "Confirmed",
-  },
-  {
-    id: "apt-2",
-    donorName: "Priya Patel",
-    time: "10:30 AM",
-    bloodGroup: "A+",
-    status: "Pending",
-  },
-  {
-    id: "apt-3",
-    donorName: "Amit Singh",
-    time: "11:45 AM",
-    bloodGroup: "B+",
-    status: "Confirmed",
-  },
-  {
-    id: "apt-4",
-    donorName: "Sneha Reddy",
-    time: "02:00 PM",
-    bloodGroup: "AB+",
-    status: "Pending",
-  },
-  {
-    id: "apt-5",
-    donorName: "Vikram Joshi",
-    time: "03:30 PM",
-    bloodGroup: "O-",
-    status: "Confirmed",
-  },
-];
+interface TodayAppointment {
+  id: string;
+  donorName: string;
+  time: string;
+  bloodGroup: string;
+  status: string;
+}
 
-const activeCampaigns = [
-  {
-    id: "camp-1",
-    name: "Summer Blood Drive",
-    date: "Aug 20, 2026",
-    location: "City Blood Bank, Pune",
-    registeredDonors: 24,
-  },
-  {
-    id: "camp-2",
-    name: "Corporate Donation Camp",
-    date: "Aug 25, 2026",
-    location: "Tech Park, Mumbai",
-    registeredDonors: 18,
-  },
-  {
-    id: "camp-3",
-    name: "Emergency Drive",
-    date: "Sep 01, 2026",
-    location: "District Hospital, Nagpur",
-    registeredDonors: 12,
-  },
-];
+interface ActiveCampaign {
+  id: string;
+  name: string;
+  date: string;
+  location: string;
+  registeredDonors: number;
+}
 
-const pendingRequests = [
-  {
-    id: "req-1",
-    patientName: "Ananya Verma",
-    bloodGroup: "O+",
-    priority: "High",
-    status: "Pending",
-  },
-  {
-    id: "req-2",
-    patientName: "Rajesh Kumar",
-    bloodGroup: "A-",
-    priority: "Medium",
-    status: "Pending",
-  },
-  {
-    id: "req-3",
-    patientName: "Meera Nair",
-    bloodGroup: "B+",
-    priority: "High",
-    status: "In Progress",
-  },
-  {
-    id: "req-4",
-    patientName: "Sunil Patil",
-    bloodGroup: "AB+",
-    priority: "Low",
-    status: "Pending",
-  },
-];
-
-const setupSteps = [
-  {
-    title: "Review today's appointments",
-    desc: "Confirm bookings, record donations and manage no-shows.",
-    href: "/hospital/appointments",
-    icon: CalendarCheck,
-  },
-  {
-    title: "Check inventory levels",
-    desc: "See available units by blood group and expiry status.",
-    href: "/hospital/inventory",
-    icon: Package,
-  },
-  {
-    title: "Respond to blood requests",
-    desc: "Accept, reject and coordinate incoming requests.",
-    href: "/hospital/blood-requests",
-    icon: Droplets,
-  },
-  {
-    title: "Create a donation campaign",
-    desc: "Set up a new drive and track donor registrations.",
-    href: "/hospital/campaigns/create",
-    icon: Megaphone,
-  },
-];
+interface PendingRequest {
+  id: string;
+  patientName: string;
+  bloodGroup: string;
+  priority: string;
+  status: string;
+}
 
 function priorityTag(priority: string) {
-  if (priority === "High") return "dash-tag dash-tag--warning";
-  if (priority === "Medium") return "dash-tag dash-tag--accent";
+  if (priority === "High" || priority === "HIGH") return "dash-tag dash-tag--warning";
+  if (priority === "Medium" || priority === "MEDIUM") return "dash-tag dash-tag--accent";
   return "dash-tag";
 }
 
@@ -148,21 +57,81 @@ export default function HospitalDashboardPage() {
   const { user } = useAuth();
   const [groups, setGroups] = useState<InventoryGroup[]>([]);
   const [availableUnits, setAvailableUnits] = useState<number | null>(null);
+  const [dashboard, setDashboard] = useState<Awaited<
+    ReturnType<typeof getHospitalDashboard>
+  > | null>(null);
+  const [todayAppointments, setTodayAppointments] = useState<TodayAppointment[]>([]);
+  const [activeCampaigns, setActiveCampaigns] = useState<ActiveCampaign[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<PendingRequest[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
-    getHospitalInventory()
-      .then((response) => {
+    Promise.all([
+      getHospitalInventory(),
+      getHospitalDashboard(),
+      getHospitalAppointments(),
+      getHospitalCampaigns(),
+      getAvailableBloodRequests(),
+    ])
+      .then(([inventoryRes, dash, apptsRes, campsRes, reqsRes]) => {
         if (cancelled) return;
-        const data = response.data.inventoryData ?? [];
+
+        const data = inventoryRes.data.inventoryData ?? [];
         setGroups(data);
         setAvailableUnits(
           data.reduce((sum, group) => sum + group._count.id, 0),
         );
+
+        setDashboard(dash);
+
+        const appts = (apptsRes.data ?? []) as any[];
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const todayList = appts
+          .filter((a) => {
+            const d = new Date(a.appointmentDate);
+            d.setHours(0, 0, 0, 0);
+            return d.getTime() === today.getTime();
+          })
+          .slice(0, 5)
+          .map((a) => ({
+            id: a.id,
+            donorName: a.user?.name ?? "Donor",
+            time: formatAppointmentTime(a.appointmentTime),
+            bloodGroup: a.user?.bloodGroup ?? "—",
+            status: a.status === "CONFIRMED" ? "Confirmed" : "Pending",
+          }));
+        setTodayAppointments(todayList);
+
+        const camps = (campsRes.data?.allCampaigns ?? campsRes.data ?? []) as any[];
+        setActiveCampaigns(
+          (Array.isArray(camps) ? camps : []).slice(0, 3).map((c) => ({
+            id: c.id,
+            name: c.campName,
+            date: formatAppointmentDate(c.campaignDate),
+            location: c.address ?? c.hospital?.address ?? "Location TBD",
+            registeredDonors: c._count?.campaignRegistrations ?? 0,
+          })),
+        );
+
+        const reqs = (reqsRes.data ?? []) as any[];
+        setPendingRequests(
+          (Array.isArray(reqs) ? reqs : []).slice(0, 4).map((r) => ({
+            id: r.id,
+            patientName: r.requestingHospital?.name ?? "Hospital",
+            bloodGroup: r.bloodGroup,
+            priority: r.priority,
+            status: r.status,
+          })),
+        );
       })
       .catch(() => {
-        /* Dashboard inventory failure is non-blocking */
+        /* Dashboard data failure is non-blocking */
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
 
     return () => {
@@ -184,7 +153,19 @@ export default function HospitalDashboardPage() {
   const hour = new Date().getHours();
   const greeting =
     hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
-  const hospitalName = user?.name ?? "Hospital";
+  const hospitalName = dashboard?.hospital?.name ?? user?.name ?? "Hospital";
+
+  const todayCount = dashboard?.appointments.today ?? todayAppointments.length;
+  const runningCampaigns = dashboard?.campaigns.active ?? activeCampaigns.length;
+  const pendingCount = dashboard?.bloodRequests.pending ?? pendingRequests.length;
+
+  if (loading) {
+    return (
+      <main className="dash-page flex min-h-[50vh] items-center justify-center">
+        <p className="text-text-secondary">Loading hospital dashboard...</p>
+      </main>
+    );
+  }
 
   return (
     <main className="dash-page">
@@ -213,18 +194,6 @@ export default function HospitalDashboardPage() {
         </div>
       </header>
 
-      <div className="dash-banner dash-banner--top">
-        <AlertTriangle size={17} className="dash-banner__icon" />
-        <span className="dash-banner__text">
-          <strong>Attention required</strong> · 2 appointments await
-          confirmation · 1 high-priority request · 3 units expiring within 7
-          days
-        </span>
-        <Link href="/hospital/appointments" className="dash-banner__link">
-          Review <ArrowRight size={13} />
-        </Link>
-      </div>
-
       <section className="dash-section">
         <div className="dash-section__head">
           <div>
@@ -241,8 +210,11 @@ export default function HospitalDashboardPage() {
               <CalendarDays size={14} className="dash-metric__icon" />
               Today&apos;s appointments
             </div>
-            <p className="dash-metric__value">8</p>
-            <p className="dash-metric__sub">5 confirmed · 3 pending</p>
+            <p className="dash-metric__value">{todayCount}</p>
+            <p className="dash-metric__sub">
+              {dashboard?.appointments.confirmed ?? 0} confirmed ·{" "}
+              {dashboard?.appointments.booked ?? 0} booked
+            </p>
           </div>
 
           <div className="dash-metric">
@@ -250,7 +222,7 @@ export default function HospitalDashboardPage() {
               <Megaphone size={14} className="dash-metric__icon" />
               Running campaigns
             </div>
-            <p className="dash-metric__value">3</p>
+            <p className="dash-metric__value">{runningCampaigns}</p>
             <p className="dash-metric__sub">Active donation drives</p>
           </div>
 
@@ -270,7 +242,7 @@ export default function HospitalDashboardPage() {
               <ClipboardList size={14} className="dash-metric__icon" />
               Pending requests
             </div>
-            <p className="dash-metric__value">5</p>
+            <p className="dash-metric__value">{pendingCount}</p>
             <p className="dash-metric__sub">Awaiting review or action</p>
           </div>
         </div>
@@ -297,30 +269,39 @@ export default function HospitalDashboardPage() {
                 {todayAppointments.length} scheduled
               </span>
             </div>
-            <div className="dash-list">
-              {todayAppointments.map((appointment) => (
-                <div key={appointment.id} className="dash-row">
-                  <span className="dash-row__icon">
-                    <CalendarCheck size={15} />
-                  </span>
-                  <div className="dash-row__main">
-                    <p className="dash-row__title">{appointment.donorName}</p>
-                    <p className="dash-row__sub">
-                      {appointment.time} · {appointment.bloodGroup}
-                    </p>
+            {todayAppointments.length === 0 ? (
+              <div className="dash-empty">
+                <p className="dash-empty__title">No appointments today</p>
+                <p className="dash-empty__desc">
+                  Today&apos;s appointments will appear here.
+                </p>
+              </div>
+            ) : (
+              <div className="dash-list">
+                {todayAppointments.map((appointment) => (
+                  <div key={appointment.id} className="dash-row">
+                    <span className="dash-row__icon">
+                      <CalendarCheck size={15} />
+                    </span>
+                    <div className="dash-row__main">
+                      <p className="dash-row__title">{appointment.donorName}</p>
+                      <p className="dash-row__sub">
+                        {appointment.time} · {appointment.bloodGroup}
+                      </p>
+                    </div>
+                    <span
+                      className={`dash-tag ${
+                        appointment.status === "Confirmed"
+                          ? "dash-tag--positive"
+                          : ""
+                      }`}
+                    >
+                      {appointment.status}
+                    </span>
                   </div>
-                  <span
-                    className={`dash-tag ${
-                      appointment.status === "Confirmed"
-                        ? "dash-tag--positive"
-                        : ""
-                    }`}
-                  >
-                    {appointment.status}
-                  </span>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="dash-stack">
@@ -362,28 +343,37 @@ export default function HospitalDashboardPage() {
                   View all
                 </Link>
               </div>
-              <div className="dash-list">
-                {pendingRequests.map((request) => (
-                  <Link
-                    key={request.id}
-                    href="/hospital/blood-requests"
-                    className="dash-row dash-row--link"
-                  >
-                    <span className="dash-row__icon">
-                      <Droplets size={15} />
-                    </span>
-                    <div className="dash-row__main">
-                      <p className="dash-row__title">{request.patientName}</p>
-                      <p className="dash-row__sub">
-                        {request.bloodGroup} · {request.status}
-                      </p>
-                    </div>
-                    <span className={priorityTag(request.priority)}>
-                      {request.priority}
-                    </span>
-                  </Link>
-                ))}
-              </div>
+              {pendingRequests.length === 0 ? (
+                <div className="dash-empty">
+                  <p className="dash-empty__title">No pending requests</p>
+                  <p className="dash-empty__desc">
+                    Incoming requests will appear here.
+                  </p>
+                </div>
+              ) : (
+                <div className="dash-list">
+                  {pendingRequests.map((request) => (
+                    <Link
+                      key={request.id}
+                      href="/hospital/blood-requests"
+                      className="dash-row dash-row--link"
+                    >
+                      <span className="dash-row__icon">
+                        <Droplets size={15} />
+                      </span>
+                      <div className="dash-row__main">
+                        <p className="dash-row__title">{request.patientName}</p>
+                        <p className="dash-row__sub">
+                          {request.bloodGroup} · {request.status}
+                        </p>
+                      </div>
+                      <span className={priorityTag(request.priority)}>
+                        {request.priority}
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -403,28 +393,37 @@ export default function HospitalDashboardPage() {
         </div>
 
         <div className="dash-panel">
-          <div className="dash-list">
-            {activeCampaigns.map((campaign) => (
-              <Link
-                key={campaign.id}
-                href="/hospital/campaigns"
-                className="dash-row dash-row--link"
-              >
-                <span className="dash-row__icon">
-                  <Megaphone size={15} />
-                </span>
-                <div className="dash-row__main">
-                  <p className="dash-row__title">{campaign.name}</p>
-                  <p className="dash-row__sub">
-                    {campaign.date} · {campaign.location}
-                  </p>
-                </div>
-                <span className="dash-tag">
-                  <Users size={11} /> {campaign.registeredDonors}
-                </span>
-              </Link>
-            ))}
-          </div>
+          {activeCampaigns.length === 0 ? (
+            <div className="dash-empty">
+              <p className="dash-empty__title">No active campaigns</p>
+              <p className="dash-empty__desc">
+                Create a campaign to start accepting registrations.
+              </p>
+            </div>
+          ) : (
+            <div className="dash-list">
+              {activeCampaigns.map((campaign) => (
+                <Link
+                  key={campaign.id}
+                  href="/hospital/campaigns"
+                  className="dash-row dash-row--link"
+                >
+                  <span className="dash-row__icon">
+                    <Megaphone size={15} />
+                  </span>
+                  <div className="dash-row__main">
+                    <p className="dash-row__title">{campaign.name}</p>
+                    <p className="dash-row__sub">
+                      {campaign.date} · {campaign.location}
+                    </p>
+                  </div>
+                  <span className="dash-tag">
+                    <Users size={11} /> {campaign.registeredDonors}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -439,7 +438,32 @@ export default function HospitalDashboardPage() {
         </div>
 
         <div className="dash-steps">
-          {setupSteps.map((step, index) => {
+          {[
+            {
+              title: "Review today's appointments",
+              desc: "Confirm bookings, record donations and manage no-shows.",
+              href: "/hospital/appointments",
+              icon: CalendarCheck,
+            },
+            {
+              title: "Check inventory levels",
+              desc: "See available units by blood group and expiry status.",
+              href: "/hospital/inventory",
+              icon: Package,
+            },
+            {
+              title: "Respond to blood requests",
+              desc: "Accept, reject and coordinate incoming requests.",
+              href: "/hospital/blood-requests",
+              icon: Droplets,
+            },
+            {
+              title: "Create a donation campaign",
+              desc: "Set up a new drive and track donor registrations.",
+              href: "/hospital/campaigns/create",
+              icon: Megaphone,
+            },
+          ].map((step, index) => {
             const Icon = step.icon;
             return (
               <Link key={step.href} href={step.href} className="dash-step">

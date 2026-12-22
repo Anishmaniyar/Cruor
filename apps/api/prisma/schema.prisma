@@ -86,6 +86,7 @@ model Appointment {
 
   @@index([userId])
   @@index([hospitalId])
+  @@index([hospitalId, appointmentDate], map: "appointments_hospital_date_idx")
   @@map("appointments")
 }
 
@@ -112,6 +113,7 @@ model Campaign {
   campaignRegistrations CampaignRegistration[]
 
   @@index([hospitalId])
+  @@index([status, campaignDate], map: "campaigns_status_date_idx")
   @@map("campaigns")
 }
 
@@ -187,6 +189,7 @@ model Notification {
 
   @@index([userId])
   @@index([hospitalId])
+  @@index([status], map: "notifications_status_idx")
   @@map("notifications")
 }
 
@@ -220,6 +223,8 @@ model BloodUnit {
   @@index([donationId])
   @@index([donorId])
   @@index([hospitalId])
+  @@index([hospitalId, currentStatus], map: "blood_units_hospital_status_idx")
+  @@index([hospitalId, bloodGroup, currentStatus, expirationDate], map: "blood_units_allocation_idx")
   @@map("blood_units")
 }
 
@@ -274,6 +279,8 @@ model BloodRequest {
   transfers          BloodTransfer[]
 
   @@index([requestingHospitalId])
+  @@index([status], map: "blood_requests_status_idx")
+  @@index([requestingHospitalId, status], map: "blood_requests_hospital_status_idx")
   @@map("blood_requests")
 }
 
@@ -294,6 +301,7 @@ model BloodRequestResponse {
   @@unique([bloodRequestId, respondingHospitalId])
   @@index([bloodRequestId])
   @@index([respondingHospitalId])
+  @@index([status], map: "blood_request_responses_status_idx")
   @@map("blood_request_responses")
 }
 
@@ -319,6 +327,7 @@ model BloodTransfer {
   @@index([requestId])
   @@index([sourceHospitalId])
   @@index([destinationHospitalId])
+  @@index([status], map: "blood_transfers_status_idx")
   @@map("blood_transfers")
 }
 
@@ -331,6 +340,7 @@ model TransferBloodUnit {
   bloodUnit BloodUnit     @relation(fields: [bloodUnitId], references: [id], onDelete: Cascade)
 
   @@unique([transferId, bloodUnitId])
+  @@index([bloodUnitId], map: "transfer_blood_units_blood_unit_id_idx")
   @@map("transfer_blood_units")
 }
 
@@ -356,6 +366,9 @@ model HealthScreening {
 
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   appointment Appointment? @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "health_screenings_user_id_idx")
+  @@index([appointmentId], map: "health_screenings_appointment_id_idx")
 }
 
 model IdempotencyKey {
@@ -366,7 +379,6 @@ model IdempotencyKey {
   createdAt     DateTime @default(now())
   executedAt    DateTime?
 
-  @@index([key])
   @@map("idempotency_keys")
 }
 
@@ -385,6 +397,7 @@ model RefreshToken {
 
   @@index([userId])
   @@index([hospitalId])
+  @@index([expiresAt], map: "refresh_tokens_expires_at_idx")
   @@map("refresh_tokens")
 }
 

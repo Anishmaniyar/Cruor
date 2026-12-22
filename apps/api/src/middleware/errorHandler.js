@@ -33,10 +33,14 @@ export const errorHandler = (err, req, res, next) => {
     );
   }
 
+  const isInternalError = err.statusCode >= 500;
+
   res.status(err.statusCode).json({
     status: err.status,
-    message: err.message,
-    // Stack trace hidden securely during production deployments
+    // Never expose internal 5xx details (database or stack information).
+    message: isInternalError
+      ? "Something went wrong internal to the server."
+      : err.message,
     stack: process.env.NODE_ENV === "production" ? null : err.stack,
   });
 };

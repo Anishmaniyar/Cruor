@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Bell as BellIcon,
   CalendarCheck,
   CalendarDays,
   Clock,
@@ -21,6 +22,8 @@ import {
   type DonationDashboardData,
 } from "@/services/donation.services";
 import { getMyAppointments } from "@/services/appointment.services";
+import { getNotifications, type NotificationItem } from "@/services/notification.services";
+import { checkEligibility, type EligibilityResult } from "@/services/eligibility.services";
 import { useCurrentUser } from "@/lib/use-current-user";
 import { parseDateOnly } from "@/lib/date-utils";
 
@@ -64,6 +67,12 @@ export default function DashboardPage() {
   const [appointmentData, setAppointmentData] = useState<{
     appointments?: DashboardAppointment[];
   } | null>(null);
+  const [notificationData, setNotificationData] = useState<NotificationItem[] | null>(
+    null,
+  );
+  const [eligibilityData, setEligibilityData] = useState<EligibilityResult | null>(
+    null,
+  );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { user } = useCurrentUser();
@@ -72,16 +81,25 @@ export default function DashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [dash, donation, appointments] = await Promise.allSettled([
-        getDashboard(),
-        getDonationDashboard(),
-        getMyAppointments(),
-      ]);
+      const [dash, donation, appointments, notifications, eligibility] =
+        await Promise.allSettled([
+          getDashboard(),
+          getDonationDashboard(),
+          getMyAppointments(),
+          getNotifications(),
+          checkEligibility(),
+        ]);
 
       if (dash.status === "fulfilled") setDashboardData(dash.value);
       if (donation.status === "fulfilled") setDonationData(donation.value.data);
       if (appointments.status === "fulfilled") {
         setAppointmentData(appointments.value.data);
+      }
+      if (notifications.status === "fulfilled") {
+        setNotificationData(notifications.value);
+      }
+      if (eligibility.status === "fulfilled") {
+        setEligibilityData(eligibility.value);
       }
     } catch {
       setError("Failed to load your dashboard. Please try again.");
@@ -138,6 +156,7 @@ export default function DashboardPage() {
   const nextAppointment = dashboardData?.nextAppointment ?? null;
   const eligibilityDate = dashboardData?.eligiblity ?? null;
   const nearbyCampaigns = dashboardData?.nearByCampaigns ?? [];
+  const notifications = notificationData ?? [];
 
   const upcomingAppointments =
     appointmentData?.appointments?.filter(
@@ -286,6 +305,11 @@ export default function DashboardPage() {
                 </p>
                 <p className="dash-metric__sub">You can donate now</p>
               </>
+            )}
+            {eligibilityData && !eligibilityData.eligible && (
+              <p className="dash-metric__sub">
+                {eligibilityData.reasons.join(" ")}
+              </p>
             )}
           </div>
         </div>
@@ -459,6 +483,49 @@ export default function DashboardPage() {
               )}
             </div>
           </div>
+        </div>
+      </section>
+
+      <section className="dash-section">
+        <div className="dash-section__head">
+          <div>
+            <h2 className="dash-section__title">Notifications</h2>
+            <p className="dash-section__desc">
+              Recent updates about your donations and appointments.
+            </p>
+          </div>
+        </div>
+
+        <div className="dash-panel">
+          {notifications.length === 0 ? (
+            <div className="dash-empty">
+              <p className="dash-empty__title">No notifications</p>
+              <p className="dash-empty__desc">
+                You are all caught up.
+              </p>
+            </div>
+          ) : (
+            <div className="dash-list">
+              {notifications.slice(0, 5).map((notification) => (
+                <div key={notification.id} className="dash-row">
+                  <span className="dash-row__icon">
+                    <BellIcon />
+                  </span>
+                  <div className="dash-row__main">
+                    <p className="dash-row__title">{notification.title}</p>
+                    <p className="dash-row__sub">{notification.message}</p>
+                  </div>
+                  <span
+                    className={`dash-tag ${
+                      notification.isRead ? "" : "dash-tag--accent"
+                    }`}
+                  >
+                    {notification.isRead ? "Read" : "New"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

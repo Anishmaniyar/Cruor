@@ -4,13 +4,13 @@ import * as BloodTransferService from "./bloodTransfer.service.js";
 
 export const createBloodTransfer = asyncHandler(async (req, res) => {
   const senderHospitalId = req.hospital.id;
-  const requestId = req.params.requestId;
+  const requestId = req.body?.requestId ?? req.params.requestId;
   const idempotencyKey = req.headers["idempotency-key"];
 
   const transfer = await BloodTransferService.createBloodTransferService(
     senderHospitalId,
     requestId,
-    idempotencyKey ? idempotencyKey[0] : undefined,
+    idempotencyKey ? String(idempotencyKey) : undefined,
   );
 
   logger.info(
@@ -25,12 +25,12 @@ export const createBloodTransfer = asyncHandler(async (req, res) => {
   );
 
   // If cached result from idempotency key, return original result
-  if (transfer.cached) {
+  if (transfer.data?.cached) {
     return res.status(200).json({
       status: "success",
       data: {
         transfer: transfer.data.transfer,
-        cached: transfer.cached,
+        cached: true,
       },
       message: "Blood transfer created successfully (request replayed)",
     });
@@ -45,27 +45,40 @@ export const createBloodTransfer = asyncHandler(async (req, res) => {
 
 export const getSentTransfers = asyncHandler(async (req, res) => {
   const hospitalId = req.hospital.id;
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
 
-  const transfers =
-    await BloodTransferService.getSentTransfersService(hospitalId);
+  const { items, total } = await BloodTransferService.getSentTransfersService(
+    hospitalId,
+    page,
+    limit,
+  );
 
   return res.status(200).json({
     status: "success",
-    results: transfers.length,
-    data: transfers,
+    results: items.length,
+    data: items,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   });
 });
 
 export const getReceivedTransfers = asyncHandler(async (req, res) => {
   const hospitalId = req.hospital.id;
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
 
-  const transfers =
-    await BloodTransferService.getReceivedTransfersService(hospitalId);
+  const { items, total } =
+    await BloodTransferService.getReceivedTransfersService(
+      hospitalId,
+      page,
+      limit,
+    );
 
   return res.status(200).json({
     status: "success",
-    results: transfers.length,
-    data: transfers,
+    results: items.length,
+    data: items,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
   });
 });
 
@@ -118,7 +131,7 @@ export const createBloodTransferController = asyncHandler(async (req, res) => {
   const transfer = await BloodTransferService.createBloodTransferService(
     sourceHospitalId,
     transferData,
-    idempotencyKey ? idempotencyKey[0] : undefined,
+    idempotencyKey ? String(idempotencyKey) : undefined,
   );
 
   logger.info(
@@ -133,7 +146,7 @@ export const createBloodTransferController = asyncHandler(async (req, res) => {
   );
 
   // If cached result from idempotency key, return original result
-  if (transfer.cached) {
+  if (transfer.data?.cached) {
     return res.status(200).json({
       status: "success",
       data: {

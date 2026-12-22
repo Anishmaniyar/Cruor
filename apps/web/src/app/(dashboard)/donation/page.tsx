@@ -24,7 +24,10 @@ function mapToTimelineRecord(item: DonationHistoryItem): DonationRecord {
   return {
     id: item.id,
     type: item.type === "Appointment" ? "hospital" : "campaign",
-    title: item.hospitalName,
+    title:
+      item.type === "Campaign" && item.campaignName
+        ? `${item.campaignName} (${item.hospitalName})`
+        : item.hospitalName,
     date: formatAppointmentDate(item.donationDate),
     time: item.time ? formatAppointmentTime(item.time) : undefined,
     status: item.status === "COMPLETED" ? "completed" : "rejected",

@@ -9,7 +9,12 @@ import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { logger } from "../../utils/logger.js";
 import * as authService from "./auth.service.js";
 import * as AuthRepository from "./auth.repository.js";
-import { hashRefreshToken } from "./auth.utils.js";
+import {
+  ACCESS_TOKEN_TTL_MS,
+  REFRESH_TOKEN_TTL_MS,
+  getAuthCookieOptions,
+  hashRefreshToken,
+} from "./auth.utils.js";
 
 export const registerUser = asyncHandler(async (req, res, next) => {
   const { name, email, password, phoneNo, gender, dateOfBirth, bloodGroup } =
@@ -71,19 +76,9 @@ export const registerUser = asyncHandler(async (req, res, next) => {
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 15 * 60 * 1000,
-  });
+  res.cookie("accessToken", accessToken, getAuthCookieOptions(ACCESS_TOKEN_TTL_MS));
 
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie("refreshToken", refreshToken, getAuthCookieOptions(REFRESH_TOKEN_TTL_MS));
 
   logger.info(
     { event: "auth.user_registered", requestId: res.locals.requestId, userId: user.id },
@@ -135,19 +130,9 @@ export const loginUser = asyncHandler(async (req, res, next) => {
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 15 * 60 * 1000, // 15 min
-  });
+  res.cookie("accessToken", accessToken, getAuthCookieOptions(ACCESS_TOKEN_TTL_MS));
 
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie("refreshToken", refreshToken, getAuthCookieOptions(REFRESH_TOKEN_TTL_MS));
 
   logger.info(
     { event: "auth.user_login", requestId: res.locals.requestId, userId: user.id },
@@ -169,26 +154,12 @@ export const loginUser = asyncHandler(async (req, res, next) => {
 });
 
 export const logoutUser = asyncHandler(async (req, res, next) => {
-  res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
-
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
-  return res.status(200).json({
-    status: "success",
-    message: "User logged out successfully",
-  });
+  return authService.logoutUser(req, res, next);
 });
 
 export const refreshAccessToken = asyncHandler(async (req, res, next) => {
   const result = await authService.refreshAccessToken(req, res, next);
-  if (result) return result;
+  if (result) return res.status(200).json(result);
 });
 
 export const getCurrentUser = asyncHandler(async (req, res, next) => {
@@ -202,6 +173,7 @@ export const getCurrentUser = asyncHandler(async (req, res, next) => {
       dateOfBirth: true,
       bloodGroup: true,
       phoneNo: true,
+      address: true,
     },
   });
 
@@ -213,6 +185,119 @@ export const getCurrentUser = asyncHandler(async (req, res, next) => {
     status: "success",
     message: "User profile fetched successfully",
     data: user,
+  });
+});
+
+// Shared helper to apply a partial update to a donor (User) record.
+async function applyUserUpdate(id, body) {
+  const userExists = await prisma.user.findUnique({ where: { id } });
+  if (!userExists) {
+    throw new AppError("User not found", 404);
+  }
+
+  const data = {};
+  if (body.name !== undefined) data.name = body.name;
+  if (body.email !== undefined) data.email = body.email;
+  if (body.phoneNo !== undefined)
+    data.phoneNo = body.phoneNo === null ? null : body.phoneNo;
+  if (body.gender !== undefined) data.gender = body.gender;
+  if (body.dateOfBirth !== undefined)
+    data.dateOfBirth = new Date(body.dateOfBirth);
+  if (body.bloodGroup !== undefined) data.bloodGroup = body.bloodGroup;
+  if (body.address !== undefined)
+    data.address = body.address === null ? null : body.address;
+
+  const updated = await prisma.user.update({
+    where: { id },
+    data,
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      gender: true,
+      dateOfBirth: true,
+      bloodGroup: true,
+      phoneNo: true,
+      address: true,
+    },
+  });
+
+  // Attach a nested `user` alias (as a separate copy reference) so callers
+  // expecting either `data.email` or `data.user.email` work without creating a
+  // circular JSON structure.
+  const response = { ...updated, user: updated };
+  return response;
+}
+
+export const updateUser = asyncHandler(async (req, res, next) => {
+  const id = req.user.id;
+  const updated = await applyUserUpdate(id, req.body);
+
+  logger.info(
+    { event: "auth.user_updated", requestId: res.locals.requestId, userId: id },
+    "USER UPDATED",
+  );
+
+  return res.status(200).json({
+    status: "success",
+    message: "User profile updated successfully",
+    data: updated,
+  });
+});
+
+export const getUserById = asyncHandler(async (req, res, next) => {
+  const id = req.params.id;
+
+  if (req.user.id !== id) {
+    return next(new AppError("You can only view your own profile", 403));
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      gender: true,
+      dateOfBirth: true,
+      bloodGroup: true,
+      phoneNo: true,
+      address: true,
+    },
+  });
+
+  if (!user) {
+    return next(new AppError("User not found", 404));
+  }
+
+  const response = { ...user, user: user };
+  return res.status(200).json({
+    status: "success",
+    message: "User profile fetched successfully",
+    data: response,
+  });
+});
+
+export const updateUserById = asyncHandler(async (req, res, next) => {
+  const id = req.params.id;
+
+  if (req.user.id !== id) {
+    return next(
+      new AppError("You can only update your own profile", 403),
+    );
+  }
+
+  const updated = await applyUserUpdate(id, req.body);
+
+  logger.info(
+    { event: "auth.user_updated", requestId: res.locals.requestId, userId: id },
+    "USER UPDATED",
+  );
+
+  return res.status(200).json({
+    status: "success",
+    message: "User profile updated successfully",
+    data: updated,
   });
 });
 
@@ -244,6 +329,8 @@ export const changePassword = asyncHandler(async (req, res, next) => {
     where: { id: user.id }, // item works cleanly now
     data: { passwordHash: newHashedPassword },
   });
+
+  await authService.revokeAllRefreshTokensForEntity(user.id, null);
 
   logger.info(
     { event: "auth.password_changed", requestId: res.locals.requestId, userId: user.id },
@@ -342,19 +429,9 @@ export const registerHospital = asyncHandler(async (req, res, next) => {
   });
 
   // 5. Set secure httpOnly cookies
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 15 * 60 * 1000,
-  });
+  res.cookie("accessToken", accessToken, getAuthCookieOptions(ACCESS_TOKEN_TTL_MS));
 
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie("refreshToken", refreshToken, getAuthCookieOptions(REFRESH_TOKEN_TTL_MS));
 
   logger.info(
     {
@@ -415,19 +492,9 @@ export const loginHospital = asyncHandler(async (req, res, next) => {
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 15 * 60 * 1000,
-  });
+  res.cookie("accessToken", accessToken, getAuthCookieOptions(ACCESS_TOKEN_TTL_MS));
 
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie("refreshToken", refreshToken, getAuthCookieOptions(REFRESH_TOKEN_TTL_MS));
 
   logger.info(
     {
@@ -476,21 +543,7 @@ export const getCurrentHospital = asyncHandler(async (req, res, next) => {
 });
 
 export const logoutHospital = asyncHandler(async (req, res, next) => {
-  res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
-
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
-  return res.status(200).json({
-    status: "success",
-    message: "Hospital logged out successfully",
-  });
+  return authService.logoutHospital(req, res, next);
 });
 
 export const changeHospitalPassword = asyncHandler(async (req, res, next) => {
@@ -522,6 +575,8 @@ export const changeHospitalPassword = asyncHandler(async (req, res, next) => {
     where: { id: hospital.id },
     data: { passwordHash: newHashedPassword },
   });
+
+  await authService.revokeAllRefreshTokensForEntity(null, hospital.id);
 
   logger.info(
     {

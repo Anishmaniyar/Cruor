@@ -7,6 +7,7 @@ import {
   Package,
   Droplets,
   ArrowLeftRight,
+  Handshake,
   Building2,
 } from "lucide-react";
 import DashboardRail from "@/components/dashboard/DashboardRail";
@@ -25,6 +26,7 @@ const hospitalGroups = [
     items: [
       { name: "Inventory", href: "/hospital/inventory", icon: Package },
       { name: "Blood requests", href: "/hospital/blood-requests", icon: Droplets },
+      { name: "Offers", href: "/hospital/offers", icon: Handshake },
       { name: "Blood transfers", href: "/hospital/blood-transfers", icon: ArrowLeftRight },
     ],
   },

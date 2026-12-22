@@ -6,8 +6,11 @@ import { logger } from "../utils/logger.js";
 
 export const verifyHospital = async (req, res, next) => {
   const authHeader = req.headers.authorization;
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.split(" ")[1]
+    : req.cookies?.accessToken;
 
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!token) {
     // Logged so a 401 explains itself in the deployed logs. The token value is
     // never logged.
     logger.warn(
@@ -16,26 +19,11 @@ export const verifyHospital = async (req, res, next) => {
         requestId: res.locals.requestId,
         method: req.method,
         path: req.originalUrl,
-        reason: "missing_bearer_token",
+        reason: "missing_access_token",
       },
       "AUTH UNAUTHORIZED",
     );
     return res.status(401).json({ message: "Unauthorized: No token provided" });
-  }
-
-  const token = authHeader.split(" ")[1];
-  if (!token) {
-    logger.warn(
-      {
-        event: "auth.unauthorized",
-        requestId: res.locals.requestId,
-        method: req.method,
-        path: req.originalUrl,
-        reason: "empty_bearer_token",
-      },
-      "AUTH UNAUTHORIZED",
-    );
-    return res.status(401).json({ message: "Unauthorized: Token missing" });
   }
 
   try {
@@ -63,6 +51,22 @@ export const verifyHospital = async (req, res, next) => {
           401,
         ),
       );
+    }
+
+    if (currentHospital.role !== "HOSPITAL") {
+      logger.warn(
+        {
+          event: "auth.forbidden",
+          requestId: res.locals.requestId,
+          method: req.method,
+          path: req.originalUrl,
+          reason: "invalid_hospital_role",
+        },
+        "AUTH FORBIDDEN",
+      );
+      return res
+        .status(403)
+        .json({ message: "Forbidden: invalid hospital role" });
     }
 
     req.hospital = currentHospital;

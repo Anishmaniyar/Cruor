@@ -27,6 +27,76 @@ export const findMyResponseRepo = async (requestId, hospitalId) => {
   });
 };
 
+export const findIncomingOffersRepo = async (
+  hospitalId,
+  skip = 0,
+  take = 20,
+) => {
+  return await prisma.bloodRequestResponse.findMany({
+    where: {
+      bloodRequest: { requestingHospitalId: hospitalId },
+    },
+    skip,
+    take,
+    include: {
+      bloodRequest: {
+        select: {
+          id: true,
+          bloodGroup: true,
+          unitsRequired: true,
+          priority: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+      respondingHospital: {
+        select: { id: true, name: true, address: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+};
+
+export const findOutgoingOffersRepo = async (
+  hospitalId,
+  skip = 0,
+  take = 20,
+) => {
+  return await prisma.bloodRequestResponse.findMany({
+    where: { respondingHospitalId: hospitalId },
+    skip,
+    take,
+    include: {
+      bloodRequest: {
+        select: {
+          id: true,
+          bloodGroup: true,
+          unitsRequired: true,
+          priority: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+      respondingHospital: {
+        select: { id: true, name: true, address: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+};
+
+export const countIncomingOffersRepo = async (hospitalId) => {
+  return await prisma.bloodRequestResponse.count({
+    where: { bloodRequest: { requestingHospitalId: hospitalId } },
+  });
+};
+
+export const countOutgoingOffersRepo = async (hospitalId) => {
+  return await prisma.bloodRequestResponse.count({
+    where: { respondingHospitalId: hospitalId },
+  });
+};
+
 export const findRequestResponsesRepo = async (requestId) => {
   return await prisma.bloodRequestResponse.findMany({
     where: { bloodRequestId: requestId },

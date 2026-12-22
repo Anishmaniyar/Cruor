@@ -6,7 +6,10 @@ import BloodTransferFilters from "@/components/hospital/blood-transfers/BloodTra
 import BloodTransferTable from "@/components/hospital/blood-transfers/BloodTransferTable";
 import EmptyTransferState from "@/components/hospital/blood-transfers/EmptyTransferState";
 import type { BloodTransfer } from "@/components/hospital/blood-transfers/BloodTransferTable";
-import { getSentBloodTransfers } from "@/services/bloodTransfer.services";
+import {
+  getSentBloodTransfers,
+  getReceivedBloodTransfers,
+} from "@/services/bloodTransfer.services";
 import { getErrorMessage } from "@/lib/error";
 
 type TransferStatus = BloodTransfer["status"];
@@ -31,31 +34,53 @@ function mapTransferStatus(status: string): TransferStatus {
 export default function BloodTransfersPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
-  const [transfers, setTransfers] = useState<BloodTransfer[]>([]);
+  const [tab, setTab] = useState<"sent" | "received">("sent");
+  const [sentTransfers, setSentTransfers] = useState<BloodTransfer[]>([]);
+  const [receivedTransfers, setReceivedTransfers] = useState<BloodTransfer[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
-    getSentBloodTransfers()
-      .then((res) => {
+
+    type TransferRow = {
+      id: string;
+      destinationHospital?: { name?: string };
+      sourceHospital?: { name?: string };
+      bloodRequest?: { bloodGroup?: string; unitsRequired?: number };
+      bloodUnits?: Array<{ bloodUnit?: { componentType?: string } }>;
+      unitsTransferred?: number;
+      status: string;
+      createdAt: string;
+    };
+
+    const toRow = (t: TransferRow, hospital: string): BloodTransfer => ({
+      id: t.id,
+      destinationHospital: hospital,
+      bloodGroup: t.bloodRequest?.bloodGroup ?? "N/A",
+      component: t.bloodUnits?.[0]?.bloodUnit?.componentType ?? "Whole Blood",
+      units: t.unitsTransferred ?? t.bloodRequest?.unitsRequired ?? 0,
+      transferDate: new Date(t.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      }),
+      status: mapTransferStatus(t.status),
+    });
+
+    Promise.all([getSentBloodTransfers(), getReceivedBloodTransfers()])
+      .then(([sentRes, receivedRes]) => {
         if (!mounted) return;
-        const mapped: BloodTransfer[] = (res.data ?? []).map((t: { id: string; destinationHospital?: { name?: string }; bloodRequest?: { bloodGroup?: string; unitsRequired?: number }; bloodUnits?: Array<{ bloodUnit?: { componentType?: string } }>; unitsTransferred?: number; status: string; createdAt: string }) => ({
-          id: t.id,
-          destinationHospital:
-            t.destinationHospital?.name ?? "Unknown Hospital",
-          bloodGroup: t.bloodRequest?.bloodGroup ?? "N/A",
-          component:
-            t.bloodUnits?.[0]?.bloodUnit?.componentType ?? "Whole Blood",
-          units: t.unitsTransferred ?? t.bloodRequest?.unitsRequired ?? 0,
-          transferDate: new Date(t.createdAt).toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }),
-          status: mapTransferStatus(t.status),
-        }));
-        setTransfers(mapped);
+        setSentTransfers(
+          (sentRes.data ?? []).map((t) =>
+            toRow(t, t.destinationHospital?.name ?? "Unknown Hospital"),
+          ),
+        );
+        setReceivedTransfers(
+          (receivedRes.data ?? []).map((t) =>
+            toRow(t, t.sourceHospital?.name ?? "Unknown Hospital"),
+          ),
+        );
         setError(null);
       })
       .catch((err) => {
@@ -69,6 +94,8 @@ export default function BloodTransfersPage() {
       mounted = false;
     };
   }, []);
+
+  const transfers = tab === "sent" ? sentTransfers : receivedTransfers;
 
   const filteredTransfers = useMemo(() => {
     return transfers.filter((t) => {
@@ -152,6 +179,29 @@ export default function BloodTransfersPage() {
   return (
     <div className="dash-page space-y-6">
       <BloodTransfersHeader stats={stats} />
+
+      <div className="flex flex-wrap gap-2">
+        <button
+          onClick={() => setTab("sent")}
+          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            tab === "sent"
+              ? "bg-primary text-primary-foreground"
+              : "border border-border bg-surface text-text-secondary hover:text-text-primary"
+          }`}
+        >
+          Sent Transfers ({sentTransfers.length})
+        </button>
+        <button
+          onClick={() => setTab("received")}
+          className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+            tab === "received"
+              ? "bg-primary text-primary-foreground"
+              : "border border-border bg-surface text-text-secondary hover:text-text-primary"
+          }`}
+        >
+          Received Transfers ({receivedTransfers.length})
+        </button>
+      </div>
 
       <BloodTransferFilters
         searchQuery={searchQuery}

@@ -63,6 +63,14 @@ export const getHospitalAppointmentById = async (id: string) => {
   return response.data;
 };
 
+export const cancelHospitalAppointment = async (id: string) => {
+  const response = await api.patch<ApiResponse<{ appointment: AppointmentBackend }>>(
+    `/appointments/hospital-my/${id}/cancel`,
+  );
+
+  return response.data;
+};
+
 export const confirmAppointment = async (id: string) => {
   const response = await api.patch<ApiResponse<{ appointment: AppointmentBackend }>>(
     `/appointments/${id}/confirm`,

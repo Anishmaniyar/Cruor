@@ -242,7 +242,7 @@ export const viewUserHistoryDonation = async (userId) => {
       campaignRegistration: {
         select: {
           campaign: {
-            select: { startTime: true },
+            select: { startTime: true, campName: true },
           },
         },
       },
@@ -262,6 +262,7 @@ export const viewUserHistoryDonation = async (userId) => {
       donationDate: donation.donationDate,
       status: donation.status,
       hospitalName: donation.hospital.name,
+      campaignName: donation.campaignRegistration?.campaign?.campName ?? null,
       type: donation.appointment ? "Appointment" : "Campaign",
       time: exactTime,
     };

@@ -1,5 +1,6 @@
 import AppError from "../../utils/appError.js";
 import * as DonationRepository from "./donation.repository.js";
+import * as IdempotencyRepository from "../blood-units/bloodUnit.repository.js";
 import * as CampaginRepository from "../campaign/campaign.repository.js";
 import * as BloodUnitRepository from "../blood-units/bloodUnit.repository.js";
 import * as NotificationService from "../notifications/notification.service.js";
@@ -12,9 +13,14 @@ export const donationAppointmentService = async (
   donationData,
   idempotencyKey,
 ) => {
+  if (idempotencyKey) {
+    idempotencyKey = `${hospitalId}:${idempotencyKey}`;
+  }
+
   // 1. Check idempotency key first
   if (idempotencyKey) {
-    const existingKey = await DonationRepository.findIdempotencyKeyRepo(
+    const existingKey = await IdempotencyRepository.findIdempotencyKeyRepo(
+      prisma,
       idempotencyKey,
     );
 
@@ -22,6 +28,7 @@ export const donationAppointmentService = async (
       // Return cached result for this idempotency key
       return {
         status: "success",
+        cached: true,
         data: {
           donation: existingKey.result,
           cached: true,
@@ -63,60 +70,70 @@ export const donationAppointmentService = async (
     );
   }
 
-  return await prisma.$transaction(async (tx) => {
-    // 2. Create or update idempotency key status to IN_PROGRESS
-    if (idempotencyKey) {
-      await DonationRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
-    }
+  try {
+    return await prisma.$transaction(async (tx) => {
+      // 2. Create or update idempotency key status to IN_PROGRESS
+      if (idempotencyKey) {
+        await IdempotencyRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
+      }
 
-    const donation = await DonationRepository.createDonationRepo(tx, {
-      ...donationData,
-      appointmentId,
-      hospitalId,
-      userId,
-    });
-
-    // Check if a Blood Unit already exists for this donation (prevents duplicates)
-    const existingBloodUnit = await BloodUnitRepository.findBloodUnitByDonationRepo(
-      tx,
-      donation.id,
-    );
-
-    if (!existingBloodUnit) {
-      // Create a Blood Unit record for the donated blood bag
-      const collectionDate = new Date(donation.donationDate);
-      const expirationDate = new Date(collectionDate);
-      expirationDate.setDate(expirationDate.getDate() + 42); // Whole blood shelf life: 42 days
-
-      await BloodUnitRepository.createBloodUnitRepo(tx, {
-        donationId: donation.id,
-        donorId: userId,
+      const donation = await DonationRepository.createDonationRepo(tx, {
+        ...donationData,
+        appointmentId,
         hospitalId,
-        bloodGroup: donation.bloodGroup,
-        componentType: "WHOLE_BLOOD",
-        collectionDate,
-        expirationDate,
-        volume: donation.volume,
-        storageLocation: "Main Blood Bank",
-        currentStatus: "AVAILABLE",
+        userId,
       });
-    }
 
-    await DonationRepository.updateAppointmentStatusRepo(tx, appointmentId);
-
-    // 3. Update idempotency key with result on successful completion
-    if (idempotencyKey) {
-      await DonationRepository.updateIdempotencyKeyRepo(
+      // Check if a Blood Unit already exists for this donation (prevents duplicates)
+      const existingBloodUnit = await BloodUnitRepository.findBloodUnitByDonationRepo(
         tx,
-        idempotencyKey,
-        { status: "COMPLETED", result: { id: donation.id, appointmentId } },
-        );
+        donation.id,
+      );
+
+      if (!existingBloodUnit) {
+        // Create a Blood Unit record for the donated blood bag
+        const collectionDate = new Date(donation.donationDate);
+        const expirationDate = new Date(collectionDate);
+        expirationDate.setDate(expirationDate.getDate() + 42); // Whole blood shelf life: 42 days
+
+        await BloodUnitRepository.createBloodUnitRepo(tx, {
+          donationId: donation.id,
+          donorId: userId,
+          hospitalId,
+          bloodGroup: donation.bloodGroup,
+          componentType: "WHOLE_BLOOD",
+          collectionDate,
+          expirationDate,
+          volume: donation.volume,
+          storageLocation: "Main Blood Bank",
+          currentStatus: "AVAILABLE",
+        });
+      }
+
+      await DonationRepository.updateAppointmentStatusRepo(tx, appointmentId);
+
+      // 3. Update idempotency key with result on successful completion
+      if (idempotencyKey) {
+        await IdempotencyRepository.updateIdempotencyKeyRepo(
+          tx,
+          idempotencyKey,
+          { status: "COMPLETED", result: { id: donation.id, appointmentId } },
+          );
+      }
+
+      // await NotificationService.send()
+
+      return donation;
+    });
+  } catch (error) {
+    if (error && error.code === "P2002") {
+      throw new AppError(
+        "A donation has already been recorded for the appointment",
+        409,
+      );
     }
-
-    // await NotificationService.send()
-
-    return donation;
-  });
+    throw error;
+  }
 };
 
 export const donationCampaignService = async (
@@ -125,9 +142,14 @@ export const donationCampaignService = async (
   donationData,
   idempotencyKey,
 ) => {
+  if (idempotencyKey) {
+    idempotencyKey = `${hospitalId}:${idempotencyKey}`;
+  }
+
   // 1. Check idempotency key first
   if (idempotencyKey) {
-    const existingKey = await DonationRepository.findIdempotencyKeyRepo(
+    const existingKey = await IdempotencyRepository.findIdempotencyKeyRepo(
+      prisma,
       idempotencyKey,
     );
 
@@ -135,6 +157,7 @@ export const donationCampaignService = async (
       // Return cached result for this idempotency key
       return {
         status: "success",
+        cached: true,
         data: {
           donation: existingKey.result,
           cached: true,
@@ -187,7 +210,7 @@ export const donationCampaignService = async (
   return await prisma.$transaction(async (tx) => {
     // 7. Create or update idempotency key status to IN_PROGRESS
     if (idempotencyKey) {
-      await DonationRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
+      await IdempotencyRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
     }
 
     const donation = await DonationRepository.createDonationRepo(tx, {
@@ -232,7 +255,7 @@ export const donationCampaignService = async (
 
     // 9. Update idempotency key with result on successful completion
     if (idempotencyKey) {
-      await DonationRepository.updateIdempotencyKeyRepo(
+      await IdempotencyRepository.updateIdempotencyKeyRepo(
         tx,
         idempotencyKey,
         { status: "COMPLETED", result: { id: donation.id, campaignRegistrationId } },
@@ -240,6 +263,14 @@ export const donationCampaignService = async (
     }
 
     return donation;
+  }).catch((error) => {
+    if (error && error.code === "P2002") {
+      throw new AppError(
+        "A donation has already been recorded for this campaign registration",
+        409,
+      );
+    }
+    throw error;
   });
 };
 

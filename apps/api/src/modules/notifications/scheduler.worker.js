@@ -1,12 +1,13 @@
 import { Worker } from "bullmq";
-import { redisConnection } from "../../config/redis.js";
+import { isRedisEnabled, redisConnection } from "../../config/redis.js";
 import * as InventoryService from "../blood-units/inventory.service.js";
 import * as AppointmnetService from "../appointments/appointment.service.js";
 import * as EligiblityService from "../eligibility/eligibility.service.js";
 import * as CampaignService from "../campaign/campaign.service.js";
 import { logger } from "../../utils/logger.js";
 
-const schedulerWorker = new Worker(
+const schedulerWorker = isRedisEnabled
+  ? new Worker(
   "schedulerQueue",
 
   async (job) => {
@@ -63,13 +64,21 @@ const schedulerWorker = new Worker(
     connection: redisConnection,
     concurrency: 2,
   },
-);
+    )
+  : null;
 
-schedulerWorker.on("completed", (job) => {
-  console.log(`✅ Job ${job.id} completed`);
+schedulerWorker?.on("error", (error) => {
+  logger.error(
+    { event: "scheduler.worker_error", error: error.message },
+    "SCHEDULER WORKER ERROR",
+  );
 });
 
-schedulerWorker.on("failed", (job, err) => {
+schedulerWorker?.on("completed", (job) => {
+  logger.debug({ event: "scheduler.job_completed", jobId: job.id }, "JOB COMPLETED");
+});
+
+schedulerWorker?.on("failed", (job, err) => {
   console.error(`❌ Job ${job?.id} failed`, err.message);
   logger.error(
     { event: "scheduler_job_failed", error: err.message, jobName: job?.name },
@@ -77,6 +86,8 @@ schedulerWorker.on("failed", (job, err) => {
   );
 });
 
-console.log("👷 Schedule Worker started");
+if (schedulerWorker) {
+  logger.info({ event: "scheduler.worker_started" }, "SCHEDULER WORKER STARTED");
+}
 
 export default schedulerWorker;

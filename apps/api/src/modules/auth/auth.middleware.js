@@ -6,7 +6,11 @@ import { logger } from "../../utils/logger.js";
 
 export const verifyUser = async (req, res, next) => {
   const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.split(" ")[1]
+    : req.cookies?.accessToken;
+
+  if (!token) {
     // Logged so a 401 on a deployed request explains itself. The token itself
     // is never logged - only the fact that one was missing/unusable.
     logger.warn(
@@ -15,14 +19,12 @@ export const verifyUser = async (req, res, next) => {
         requestId: res.locals.requestId,
         method: req.method,
         path: req.originalUrl,
-        reason: "missing_bearer_token",
+        reason: "missing_access_token",
       },
       "AUTH UNAUTHORIZED",
     );
     return res.status(401).json({ message: "Unauthorized" });
   }
-
-  const token = authHeader.split(" ")[1];
 
   try {
     // Add try-catch here too!
@@ -44,6 +46,20 @@ export const verifyUser = async (req, res, next) => {
         "AUTH UNAUTHORIZED",
       );
       return res.status(401).json({ message: "User no longer exists" });
+    }
+
+    if (currentUser.role !== "USER") {
+      logger.warn(
+        {
+          event: "auth.forbidden",
+          requestId: res.locals.requestId,
+          method: req.method,
+          path: req.originalUrl,
+          reason: "invalid_user_role",
+        },
+        "AUTH FORBIDDEN",
+      );
+      return res.status(403).json({ message: "Forbidden: invalid user role" });
     }
 
     req.user = currentUser;

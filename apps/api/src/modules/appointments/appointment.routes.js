@@ -40,6 +40,13 @@ router.get(
   getHospitalAppointmentById,
 );
 
+router.patch(
+  "/hospital-my/:id/cancel",
+  verifyHospital,
+  validateRequest(appointmentIdParamSchema),
+  cancelAppointment,
+);
+
 // 3. Dynamic / Wildcard Routes (MUST BE LAST)
 router.get(
   "/:id",

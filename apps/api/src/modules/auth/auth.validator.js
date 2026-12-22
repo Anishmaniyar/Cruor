@@ -43,9 +43,10 @@ export const registerUserSchema = z.object({
     }),
 
     phoneNo: z
-      .string()
-      .min(10, "Phone number must be 10 characters long")
-      .optional(),
+      .string({ required_error: "Phone number is required" })
+      .trim()
+      .min(10, "Phone number must be at least 10 digits long")
+      .max(15, "Phone number must be at most 15 digits long"),
   }),
 });
 
@@ -62,6 +63,54 @@ export const loginUserSchema = z.object({
       .trim()
       .min(6, "Password must be at least 6 characters long")
       .max(20, "Password must be at most 20 characters long"),
+  }),
+});
+
+export const updateUserSchema = z.object({
+  body: z.object({
+    name: z
+      .string()
+      .trim()
+      .min(3, "Name must be at least 3 characters long")
+      .max(25, "Name must be at most 25 characters long")
+      .optional(),
+
+    email: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .email("Please provide a valid email address")
+      .optional(),
+
+    phoneNo: z
+      .string()
+      .trim()
+      .min(10, "Phone number must be at least 10 digits long")
+      .max(15, "Phone number must be at most 15 digits long")
+      .optional(),
+
+    gender: z.enum(["male", "female", "other"]).optional(),
+
+    dateOfBirth: z.coerce
+      .date({
+        invalid_type_error: "That's not a valid date",
+      })
+      .max(new Date(), { message: "Birth date cannot be in the future" })
+      .refine(
+        (date) => {
+          const today = new Date();
+          const age = today.getFullYear() - date.getFullYear();
+          return age >= 13;
+        },
+        { message: "You must be at least 13 years old" },
+      )
+      .optional(),
+
+    bloodGroup: z
+      .enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"])
+      .optional(),
+
+    address: z.string().trim().max(500).optional(),
   }),
 });
 

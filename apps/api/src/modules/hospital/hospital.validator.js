@@ -21,6 +21,8 @@ export const updateHospitalSchema = z.object({
       .trim()
       .email({ message: "Invalid email address" })
       .optional(),
+
+    address: z.string().trim().max(500).optional(),
   }),
 });
 

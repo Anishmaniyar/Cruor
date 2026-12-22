@@ -70,9 +70,14 @@ export const getCampaign = async () => {
 };
 
 export const getCampaignById = async (campaignId) => {
-  return await prisma.campaign.findUnique({
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  return await prisma.campaign.findFirst({
     where: {
       id: campaignId,
+      status: "ACTIVE",
+      campaignDate: { gte: startOfToday },
     },
     include: {
       hospital: {

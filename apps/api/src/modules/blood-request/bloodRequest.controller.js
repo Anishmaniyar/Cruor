@@ -31,6 +31,33 @@ export const createBloodRequestData = asyncHandler(async (req, res, next) => {
   });
 });
 
+export const updateBloodRequestData = asyncHandler(async (req, res, next) => {
+  const hospitalId = req.hospital.id;
+  const requestId = req.params.id;
+
+  const bloodRequestData = await bloodRequestService.updateBloodRequestService(
+    hospitalId,
+    requestId,
+    req.body,
+  );
+
+  logger.info(
+    {
+      event: "blood_request.updated",
+      requestId: res.locals.requestId,
+      bloodRequestId: requestId,
+      hospitalId,
+    },
+    "BLOOD REQUEST UPDATED",
+  );
+
+  return res.status(200).json({
+    status: "success",
+    data: { bloodRequestData },
+    message: "Blood request updated successfully",
+  });
+});
+
 export const getMyRequests = asyncHandler(async (req, res, next) => {
   const hospitalId = req.hospital.id;
 
@@ -70,6 +97,72 @@ export const getBloodRequestById = asyncHandler(async (req, res, next) => {
   return res.status(200).json({
     status: "success",
     data: bloodRequest,
+  });
+});
+
+export const getIncomingOffers = asyncHandler(async (req, res, next) => {
+  const hospitalId = req.hospital.id;
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
+
+  const { items, total } = await bloodRequestService.getIncomingOffersService(
+    hospitalId,
+    page,
+    limit,
+  );
+
+  return res.status(200).json({
+    status: "success",
+    results: items.length,
+    data: items,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+});
+
+export const getOutgoingOffers = asyncHandler(async (req, res, next) => {
+  const hospitalId = req.hospital.id;
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 20, 1), 100);
+
+  const { items, total } = await bloodRequestService.getOutgoingOffersService(
+    hospitalId,
+    page,
+    limit,
+  );
+
+  return res.status(200).json({
+    status: "success",
+    results: items.length,
+    data: items,
+    pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  });
+});
+
+export const rejectIncomingOffer = asyncHandler(async (req, res, next) => {
+  const hospitalId = req.hospital.id;
+  const { id: requestId, responseId } = req.params;
+
+  const offer = await bloodRequestService.rejectIncomingOfferService(
+    hospitalId,
+    requestId,
+    responseId,
+  );
+
+  logger.info(
+    {
+      event: "blood_request.offer_rejected",
+      requestId: res.locals.requestId,
+      bloodRequestId: requestId,
+      responseId,
+      hospitalId,
+    },
+    "BLOOD REQUEST OFFER REJECTED",
+  );
+
+  return res.status(200).json({
+    status: "success",
+    data: offer,
+    message: "Offer rejected successfully",
   });
 });
 

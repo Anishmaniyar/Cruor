@@ -9,7 +9,18 @@ import RequestInformation from "@/components/hospital/blood-requests/RequestInfo
 import InventoryComparison from "@/components/hospital/blood-requests/InventoryComparison";
 import RequestTimeline from "@/components/hospital/blood-requests/RequestTimeline";
 import type { RequestStatus } from "@/components/hospital/blood-requests/BloodRequestStatusBadge";
-import { getBloodRequestById, acceptBloodRequest, rejectBloodRequest, cancelBloodRequest } from "@/services/bloodRequest.services";
+import {
+  getBloodRequestById,
+  updateBloodRequest,
+  acceptBloodRequest,
+  rejectBloodRequest,
+  cancelBloodRequest,
+  getBloodRequestResponses,
+  selectBloodRequestOffer,
+  rejectIncomingOffer,
+  type BloodRequestOffer,
+} from "@/services/bloodRequest.services";
+import { Input } from "@/components/ui/input";
 import { getHospitalBloodUnits } from "@/services/bloodUnit.services";
 import { useAuth } from "@/lib/auth-context";
 import { getErrorMessage } from "@/lib/error";
@@ -66,6 +77,14 @@ export default function BloodRequestDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  const [offers, setOffers] = useState<BloodRequestOffer[]>([]);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editValues, setEditValues] = useState({
+    bloodGroup: "O+",
+    unitsRequired: 1,
+    priority: "MEDIUM",
+    reason: "",
+  });
 
   useEffect(() => {
     let mounted = true;
@@ -83,6 +102,13 @@ export default function BloodRequestDetailsPage() {
           setUnitsAvailable(available);
         } catch {
           setUnitsAvailable(0);
+        }
+        // Owners can see incoming offers for this request.
+        try {
+          const offersRes = await getBloodRequestResponses(requestId);
+          if (mounted) setOffers(offersRes.data ?? []);
+        } catch {
+          if (mounted) setOffers([]);
         }
         setError(null);
       })
@@ -145,6 +171,67 @@ export default function BloodRequestDetailsPage() {
     }
   };
 
+  const startEditing = () => {
+    if (!request) return;
+    setEditValues({
+      bloodGroup: request.bloodGroup,
+      unitsRequired: request.unitsRequired,
+      priority: request.priority,
+      reason: request.reason ?? "",
+    });
+    setIsEditing(true);
+  };
+
+  const handleUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionLoading(true);
+    try {
+      const res = await updateBloodRequest(request.id, editValues);
+      setRequest(res.data.bloodRequestData);
+      toast.success("Request updated");
+      setIsEditing(false);
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to update request"));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const refreshOffers = async () => {
+    const [requestRes, offersRes] = await Promise.all([
+      getBloodRequestById(request.id),
+      getBloodRequestResponses(request.id).catch(() => ({ data: [] as BloodRequestOffer[] })),
+    ]);
+    setRequest(requestRes.data);
+    setOffers(offersRes.data ?? []);
+  };
+
+  const handleAcceptOffer = async (offerId: string) => {
+    setActionLoading(true);
+    try {
+      await selectBloodRequestOffer(request.id, offerId);
+      toast.success("Offer accepted. A blood transfer was created.");
+      await refreshOffers();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to accept offer"));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleRejectOffer = async (offerId: string) => {
+    setActionLoading(true);
+    try {
+      await rejectIncomingOffer(request.id, offerId);
+      toast.success("Offer rejected");
+      await refreshOffers();
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Failed to reject offer"));
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
   const handleCancel = async () => {
     setActionLoading(true);
     try {
@@ -195,6 +282,134 @@ export default function BloodRequestDetailsPage() {
             }}
           />
 
+          {isOwner && offers.length > 0 && (
+            <Card className="!p-6">
+              <h2 className="card-title mb-4">Incoming Offers</h2>
+              <div className="space-y-3">
+                {offers.map((offer) => (
+                  <div
+                    key={offer.id}
+                    className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-text-primary">
+                        {offer.respondingHospital?.name ?? "Unknown Hospital"}
+                      </p>
+                      <p className="mt-1 text-xs text-text-secondary">
+                        Status: {offer.status}
+                      </p>
+                    </div>
+                    {request.status === "OPEN" && offer.status === "ACCEPTED" && (
+                      <div className="flex gap-2">
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          disabled={actionLoading}
+                          onClick={() => handleAcceptOffer(offer.id)}
+                        >
+                          Accept Offer
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          disabled={actionLoading}
+                          onClick={() => handleRejectOffer(offer.id)}
+                        >
+                          Reject Offer
+                        </Button>
+                      </div>
+                    )}
+
+                  </div>
+                ))}
+              </div>
+            </Card>
+          )}
+
+          {request.status === "OPEN" && isOwner && isEditing && (
+            <Card className="!p-6">
+              <h2 className="card-title mb-4">Edit Request</h2>
+              <form onSubmit={handleUpdate} className="space-y-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">Blood Group</label>
+                    <select
+                      value={editValues.bloodGroup}
+                      onChange={(e) =>
+                        setEditValues((v) => ({ ...v, bloodGroup: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                    >
+                      {["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((bg) => (
+                        <option key={bg} value={bg}>
+                          {bg}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">Units Required</label>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={editValues.unitsRequired}
+                      onChange={(e) =>
+                        setEditValues((v) => ({
+                          ...v,
+                          unitsRequired: Number(e.target.value),
+                        }))
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1 block text-sm font-medium">Priority</label>
+                    <select
+                      value={editValues.priority}
+                      onChange={(e) =>
+                        setEditValues((v) => ({ ...v, priority: e.target.value }))
+                      }
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                    >
+                      <option value="LOW">Low</option>
+                      <option value="MEDIUM">Medium</option>
+                      <option value="HIGH">High</option>
+                      <option value="CRITICAL">Critical</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-sm font-medium">Reason</label>
+                  <textarea
+                    value={editValues.reason}
+                    onChange={(e) =>
+                      setEditValues((v) => ({ ...v, reason: e.target.value }))
+                    }
+                    className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm"
+                    rows={3}
+                    required
+                  />
+                </div>
+
+                <div className="flex gap-3">
+                  <Button type="submit" variant="primary" disabled={actionLoading}>
+                    {actionLoading ? "Saving..." : "Save Changes"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    disabled={actionLoading}
+                    onClick={() => setIsEditing(false)}
+                  >
+                    Cancel Edit
+                  </Button>
+                </div>
+              </form>
+            </Card>
+          )}
+
           {request.status === "OPEN" && (
             <Card className="!p-6">
               <h2 className="card-title mb-2">Request Actions</h2>
@@ -210,9 +425,18 @@ export default function BloodRequestDetailsPage() {
                   </>
                 )}
                 {isOwner && (
-                  <Button variant="secondary" disabled={actionLoading} onClick={handleCancel}>
-                    Cancel Request
-                  </Button>
+                  <>
+                    <Button
+                      variant="primary"
+                      disabled={actionLoading}
+                      onClick={startEditing}
+                    >
+                      Edit Request
+                    </Button>
+                    <Button variant="secondary" disabled={actionLoading} onClick={handleCancel}>
+                      Cancel Request
+                    </Button>
+                  </>
                 )}
               </div>
             </Card>

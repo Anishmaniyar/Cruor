@@ -11,6 +11,7 @@ interface AppointmentActionsProps {
   onConfirm?: () => Promise<void>;
   onComplete?: () => Promise<void>;
   onNoShow?: () => Promise<void>;
+  onCancel?: () => Promise<void>;
   onRecordDonation?: () => void;
 }
 
@@ -19,6 +20,7 @@ export default function AppointmentActions({
   onConfirm,
   onComplete,
   onNoShow,
+  onCancel,
   onRecordDonation,
 }: AppointmentActionsProps) {
   const [isLoading, setIsLoading] = useState<string | null>(null);
@@ -57,6 +59,16 @@ export default function AppointmentActions({
               </>
             )}
           </Button>
+          {onCancel && (
+            <Button
+              variant="secondary"
+              className="gap-2 text-danger hover:bg-danger/10"
+              disabled={isLoading !== null}
+              onClick={() => handleAction("cancel", onCancel)}
+            >
+              {isLoading === "cancel" ? "Cancelling..." : "Cancel Appointment"}
+            </Button>
+          )}
         </div>
       </Card>
     );
@@ -114,6 +126,16 @@ export default function AppointmentActions({
               </>
             )}
           </Button>
+          {onCancel && (
+            <Button
+              variant="secondary"
+              className="gap-2 text-danger hover:bg-danger/10"
+              disabled={isLoading !== null}
+              onClick={() => handleAction("cancel", onCancel)}
+            >
+              {isLoading === "cancel" ? "Cancelling..." : "Cancel Appointment"}
+            </Button>
+          )}
         </div>
       </Card>
     );

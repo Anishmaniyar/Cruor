@@ -8,6 +8,7 @@ import {
   appointmentIdParamSchema,
 } from "@/modules/appointments/appointment.validator.js";
 import { createBloodRequestSchema } from "@/modules/blood-request/bloodRequest.validator.js";
+import { updateHospitalSchema } from "@/modules/hospital/hospital.validator.js";
 import { updateBloodUnitStatusSchema } from "@/modules/blood-units/bloodUnit.validator.js";
 
 describe("registerUserSchema", () => {
@@ -60,10 +61,11 @@ describe("registerUserSchema", () => {
     ).rejects.toThrow();
   });
 
-  it("makes phoneNo optional", async () => {
+  it("requires phoneNo", async () => {
     const { phoneNo, ...rest } = valid;
-    const parsed = await registerUserSchema.parseAsync({ body: rest });
-    expect(parsed.body.phoneNo).toBeUndefined();
+    await expect(
+      registerUserSchema.parseAsync({ body: rest }),
+    ).rejects.toThrow();
   });
 });
 
@@ -174,6 +176,27 @@ describe("createBloodRequestSchema", () => {
           reason: "ab",
         },
       }),
+    ).rejects.toThrow();
+  });
+});
+
+describe("updateHospitalSchema", () => {
+  it("accepts an address update", async () => {
+    const parsed = await updateHospitalSchema.parseAsync({
+      body: { address: "123 Main St" },
+    });
+    expect(parsed.body.address).toBe("123 Main St");
+  });
+
+  it("rejects a name shorter than 3 characters", async () => {
+    await expect(
+      updateHospitalSchema.parseAsync({ body: { name: "AB" } }),
+    ).rejects.toThrow();
+  });
+
+  it("rejects an invalid email", async () => {
+    await expect(
+      updateHospitalSchema.parseAsync({ body: { email: "not-an-email" } }),
     ).rejects.toThrow();
   });
 });

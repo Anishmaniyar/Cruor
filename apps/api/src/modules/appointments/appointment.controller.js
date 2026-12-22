@@ -81,8 +81,12 @@ export const getAppointmentById = asyncHandler(async (req, res, next) => {
 
 export const cancelAppointment = asyncHandler(async (req, res, next) => {
   const appointmentId = req.params.id;
-  const actorId = req.user.id;
-  const role = req.user.role;
+  const actorId = req.hospital?.id ?? req.user?.id;
+  const role = req.hospital ? "HOSPITAL" : req.user?.role;
+
+  if (!actorId || !role) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
 
   const appointment = await appointmentService.cancelAppointmentService(
     appointmentId,

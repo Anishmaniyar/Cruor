@@ -1,5 +1,6 @@
 import AppError from "../../utils/appError.js";
 import * as CampaignRepository from "./campaign.repository.js";
+import prisma from "../../db.js";
 
 export const createCampaignService = async (hospitalId, campaignData) => {
   const {
@@ -81,7 +82,24 @@ export const updateCampaignService = async (
 
   // Handle targetDonors if it's being updated
   if (campaignData.targetDonors !== undefined) {
-    finalUpdatePayload.targetDonors = Number(campaignData.targetDonors);
+    const nextTarget = Number(campaignData.targetDonors);
+
+    if (!Number.isInteger(nextTarget) || nextTarget <= 0) {
+      throw new AppError("Target donors must be a positive whole number", 400);
+    }
+
+    // Invariant: capacity cannot be lower than the current registrations.
+    const registeredCount =
+      await CampaignRepository.countCampaignRegistrations(campaignId);
+
+    if (nextTarget < registeredCount) {
+      throw new AppError(
+        `Target donors cannot be lower than the ${registeredCount} registered donors`,
+        400,
+      );
+    }
+
+    finalUpdatePayload.targetDonors = nextTarget;
   }
 
   // Handle basic string fields
@@ -151,7 +169,29 @@ export const updateCampaignService = async (
   return updatedCampaign;
 };
 
-export const cancelCampaignService = async () => {};
+export const cancelCampaignService = async (hospitalId, campaignId) => {
+  const campaign = await CampaignRepository.campaignExists(campaignId);
+
+  if (!campaign) {
+    throw new AppError("Campaign not found", 404);
+  }
+
+  if (campaign.hospitalId !== hospitalId) {
+    throw new AppError("Unauthorized", 403);
+  }
+
+  if (campaign.status === "CANCELLED") {
+    throw new AppError("Campaign is already cancelled", 400);
+  }
+
+  if (campaign.status === "COMPLETED") {
+    throw new AppError("Cannot cancel a completed campaign", 400);
+  }
+
+  return await CampaignRepository.updateCampaignRepository(campaignId, {
+    status: "CANCELLED",
+  });
+};
 
 export const getCampaignService = async () => {
   return await CampaignRepository.getCampaign();
@@ -181,6 +221,7 @@ export const getHospitalCampaignByIdService = async (hospitalId, campaignId) => 
 };
 
 export const registerCampaignService = async (userId, campaignId) => {
+  // Validate campaign existence and date outside the transaction.
   const campaign = await CampaignRepository.findCampaignId(campaignId);
 
   if (!campaign) {
@@ -197,42 +238,49 @@ export const registerCampaignService = async (userId, campaignId) => {
     throw new AppError("Campaign registration is closed", 400);
   }
 
-  const existingRegistration = await CampaignRepository.alreadyRegistered(
-    userId,
-    campaignId,
-  );
+  // Run duplicate/capacity checks and the insert inside a serializable transaction
+  // so concurrent registrations cannot both succeed.
+  let registration;
+  try {
+    registration = await prisma.$transaction(
+      async (tx) => {
+        const existingRegistration = await tx.campaignRegistration.findFirst({
+          where: { userId, campaignId },
+        });
+        if (existingRegistration) {
+          throw new AppError("User already registered for this campaign", 409);
+        }
 
-  if (existingRegistration) {
-    throw new AppError("User already registered for this campaign", 409);
+        const registeredCount = await tx.campaignRegistration.count({
+          where: { campaignId, status: "REGISTERED" },
+        });
+        if (registeredCount >= campaign.targetDonors) {
+          throw new AppError("Campaign registration limit reached", 409);
+        }
+
+        return await tx.campaignRegistration.create({
+          data: {
+            userId,
+            campaignId,
+            status: "REGISTERED",
+            registeredAt: new Date(),
+          },
+        });
+      },
+      { isolationLevel: "Serializable" },
+    );
+  } catch (error) {
+    // A serializable write conflict means another request changed the count.
+    if (
+      error &&
+      (error.code === "P2034" ||
+        String(error.message).includes("TransactionWriteConflict") ||
+        String(error.message).includes("could not serialize"))
+    ) {
+      throw new AppError("Campaign registration limit reached", 409);
+    }
+    throw error;
   }
-
-  const registeredCount =
-    await CampaignRepository.countCampaignRegistrations(campaignId);
-
-  if (registeredCount >= campaign.targetDonors) {
-    throw new AppError("Campaign registration limit reached", 409);
-  }
-
-  const registration = await CampaignRepository.createCampaignRegistration({
-    userId,
-    campaignId,
-    status: "REGISTERED",
-    registeredAt: new Date(),
-  });
-
-  // await NotificationService.send({
-  //   type: NotificationType.CAMPAIGN_REGISTERED,
-
-  //   recipient: {
-  //     userId: userId,
-  //   },
-
-  //   payload: {
-  //     campName: campaign.campName,
-  //     description: campaign.description,
-  //     campaignDate: campaign.campaignDate,
-  //   },
-  // });
 
   return registration;
 };
@@ -314,4 +362,26 @@ export const getCampaignRegistrationService = async (campaignId, hospitalId) => 
   return registeredUsers;
 };
 
-export const completeCampaignService = async () => {};
+export const completeCampaignService = async (hospitalId, campaignId) => {
+  const campaign = await CampaignRepository.campaignExists(campaignId);
+
+  if (!campaign) {
+    throw new AppError("Campaign not found", 404);
+  }
+
+  if (campaign.hospitalId !== hospitalId) {
+    throw new AppError("Unauthorized", 403);
+  }
+
+  if (campaign.status === "CANCELLED") {
+    throw new AppError("Cannot complete a cancelled campaign", 400);
+  }
+
+  if (campaign.status === "COMPLETED") {
+    throw new AppError("Campaign is already completed", 400);
+  }
+
+  return await CampaignRepository.updateCampaignRepository(campaignId, {
+    status: "COMPLETED",
+  });
+};

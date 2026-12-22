@@ -2,15 +2,19 @@ import { Router } from "express";
 import { verifyHospital } from "../../middleware/authorize.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
 import { verifyUser } from "../auth/auth.middleware.js";
+import { validateUuidParam } from "../../middleware/validateUuidParam.js";
 
 import {
   createCampaignSchema,
   registerCampaignSchema,
   updateCampaignSchema,
+  campaignIdSchema,
 } from "./campaign.validator.js";
 
 import {
+  cancelCampaign,
   cancelRegistration,
+  completeCampaign,
   createCampaign,
   registerCampaign,
   updateCampaign,
@@ -38,6 +42,20 @@ router.patch(
   updateCampaign,
 );
 
+router.patch(
+  "/:id/cancel",
+  verifyHospital,
+  validateRequest(campaignIdSchema),
+  cancelCampaign,
+);
+
+router.patch(
+  "/:id/complete",
+  verifyHospital,
+  validateRequest(campaignIdSchema),
+  completeCampaign,
+);
+
 router.get("/", verifyUser, viewCampaign);
 
 router.get("/my-registration", verifyUser, viewMyRegistration);
@@ -56,7 +74,12 @@ router.post(
   registerCampaign,
 );
 
-router.patch("/:id/cancel-registration", verifyUser, cancelRegistration);
+router.patch(
+  "/:id/cancel-registration",
+  verifyUser,
+  validateUuidParam(),
+  cancelRegistration,
+);
 
 router.get("/:id/registrations", verifyHospital, viewCampaignRegistration);
 

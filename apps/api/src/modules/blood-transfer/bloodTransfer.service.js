@@ -1,4 +1,5 @@
 import * as BloodRequestRepository from "./bloodTransfer.repository.js";
+import * as RequestRepository from "../blood-request/bloodRequest.repository.js";
 import * as BloodTransferRepository from "./bloodTransfer.repository.js";
 import * as InventoryRepository from "../blood-units/inventory.repository.js";
 import prisma from "../../db.js";
@@ -8,19 +9,29 @@ import { NotificationType } from "../notifications/notification.constants.js";
 
 import AppError from "../../utils/appError.js";
 
+// Start of today (local time). Units that expire before this date cannot be used.
+const startOfToday = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+};
+
 export const createBloodTransferService = async (
   senderHospitalId,
   requestId,
   idempotencyKey,
 ) => {
-  // 1. Check idempotency key first
   if (idempotencyKey) {
-    const existingKey = await BloodRequestRepository.findIdempotencyKeyRepo(
+    idempotencyKey = `${senderHospitalId}:${idempotencyKey}`;
+  }
+
+  // 1. Replay an idempotent request.
+  if (idempotencyKey) {
+    const existingKey = await RequestRepository.findIdempotencyKeyRepo(
+      prisma,
       idempotencyKey,
     );
 
     if (existingKey && existingKey.status !== "PENDING") {
-      // Return cached result for this idempotency key
       return {
         status: "success",
         data: {
@@ -31,140 +42,118 @@ export const createBloodTransferService = async (
     }
   }
 
-  const bloodRequest =
-    await BloodRequestRepository.findBloodRequestByIdRepository(requestId);
+  const bloodRequest = await BloodRequestRepository.findBloodRequestByIdRepository(
+    prisma,
+    requestId,
+  );
 
   if (!bloodRequest) {
     throw new AppError("Blood request not found", 404);
   }
 
-  if (bloodRequest.status !== "APPROVED") {
-    throw new AppError(
-      "Only approved blood requests can start a transfer",
-      400,
-    );
-  }
-
-  if (bloodRequest.approvedByHospitalId !== senderHospitalId) {
+  // Only the requesting (destination) hospital can start a transfer.
+  if (bloodRequest.requestingHospitalId !== senderHospitalId) {
     throw new AppError(
       "Hospital is not authorized to start this transfer",
       403,
     );
   }
 
+  if (bloodRequest.status !== "OPEN") {
+    throw new AppError("Only open blood requests can start a transfer", 400);
+  }
+
+  const acceptedOffers = await BloodTransferRepository.findAcceptedOfferRepository(
+    prisma,
+    requestId,
+  );
+
+  if (acceptedOffers.length === 0) {
+    throw new AppError(
+      "No accepted offer is available for this blood request",
+      400,
+    );
+  }
+
+  if (acceptedOffers.length > 1) {
+    throw new AppError(
+      "Multiple accepted offers exist. Select one offer to start the transfer",
+      409,
+    );
+  }
+
+  const offer = acceptedOffers[0];
+
   return await prisma.$transaction(async (tx) => {
-    // 2. Create or update idempotency key status to IN_PROGRESS
     if (idempotencyKey) {
-      await BloodRequestRepository.createIdempotencyKeyRepo(tx, idempotencyKey, "IN_PROGRESS");
-    }
-
-    // 1. Lock the blood request row for update
-    const lockedRequest = await tx.bloodRequest.findUnique({
-      where: { id: requestId },
-      lock: { mode: "update" },
-    });
-
-    if (!lockedRequest) {
-      throw new AppError("Blood request not found", 404);
-    }
-
-    if (lockedRequest.status !== "APPROVED") {
-      throw new AppError(
-        "Only approved blood requests can start a transfer",
-        400,
-      );
-    }
-
-    if (lockedRequest.approvedByHospitalId !== senderHospitalId) {
-      throw new AppError(
-        "Hospital is not authorized to start this transfer",
-        403,
-      );
-    }
-
-    // 2. Lock and find available units from sender hospital with SELECT FOR UPDATE
-    const availableUnits = await tx.bloodUnit.findMany({
-      where: {
-        hospitalId: senderHospitalId,
-        bloodGroup: lockedRequest.bloodGroup,
-        currentStatus: "AVAILABLE",
-      },
-      take: bloodRequest.unitsRequested,
-      lock: {
-        mode: "update",
-      },
-    });
-
-    if (availableUnits.length < bloodRequest.unitsRequested) {
-      throw new AppError("Insufficient blood units available", 400);
-    }
-
-    // 3. Reserve the units atomically
-    await tx.bloodUnit.updateMany({
-      where: {
-        id: { in: availableUnits.map((u) => u.id) },
-      },
-      data: { currentStatus: "RESERVED" },
-    });
-
-    // 4. Create blood transfer
-    const transfer = await BloodTransferRepository.createBloodTransferRepository({
-      senderHospitalId,
-      receiverHospitalId: bloodRequest.hospitalId,
-      bloodRequestId: bloodRequest.id,
-      status: "PENDING",
-    });
-
-    // 5. Link reserved units to transfer
-    await BloodRequestRepository.linkUnitsToTransferTxRepo(
-      tx,
-      transfer.id,
-      availableUnits.map((u) => u.id),
-    );
-
-    // 6. Update request status
-    await BloodRequestRepository.updateRequestStatusTxRepo(
-      tx,
-      requestId,
-      "TRANSFER_CREATED",
-    );
-
-    // 7. Notify
-    await NotificationService.send({
-      type: NotificationType.BLOOD_TRANSFER_CREATED,
-
-      recipient: {
-        hospitalId: bloodRequest.requestingHospitalId,
-      },
-
-      payload: {
-        sourceHospitalName: bloodRequest.sourceHospital.name,
-        bloodGroup: bloodRequest.bloodGroup,
-        unitsTransferred: bloodRequest.unitsRequested,
-      },
-    });
-
-    // 8. Update idempotency key with result on successful completion
-    if (idempotencyKey) {
-      await BloodRequestRepository.updateIdempotencyKeyRepo(
+      await RequestRepository.createIdempotencyKeyRepo(
         tx,
         idempotencyKey,
-        { status: "COMPLETED", result: { id: transfer.id, senderHospitalId, receiverHospitalId: bloodRequest.hospitalId } },
+        "IN_PROGRESS",
       );
     }
 
-    return transfer;
+    // Select the accepted offer atomically. This validates the source and
+    // destination hospitals, reserves the units, creates the transfer, and
+    // marks the request as FULFILLED.
+    const result = await RequestRepository.selectOfferAtomicTxRepo(
+      tx,
+      senderHospitalId,
+      requestId,
+      offer.id,
+    );
+
+    if (idempotencyKey) {
+      await RequestRepository.updateIdempotencyKeyRepo(
+        tx,
+        idempotencyKey,
+        {
+          status: "COMPLETED",
+          result: {
+            id: result.transfer.id,
+            senderHospitalId: offer.respondingHospitalId,
+            receiverHospitalId: bloodRequest.requestingHospitalId,
+          },
+        },
+      );
+    }
+
+    return result.transfer;
   });
 };
 
-export const getSentTransfersService = async (hospitalId) => {
-  return await BloodTransferRepository.getSentTransfersRepository(hospitalId);
+export const getSentTransfersService = async (
+  hospitalId,
+  page = 1,
+  limit = 20,
+) => {
+  const skip = (page - 1) * limit;
+
+  const [items, total] = await Promise.all([
+    BloodTransferRepository.getSentTransfersRepository(hospitalId, skip, limit),
+    BloodTransferRepository.countSentTransfersRepository(hospitalId),
+  ]);
+
+  return { items, total };
 };
 
-export const getReceivedTransfersService = async (hospitalId) => {
-  return await BloodTransferRepository.getReceivedTransfersRepository(
-    hospitalId,
-  );
+export const getReceivedTransfersService = async (
+  hospitalId,
+  page = 1,
+  limit = 20,
+) => {
+  const skip = (page - 1) * limit;
+
+  const [items, total] = await Promise.all([
+    BloodTransferRepository.getReceivedTransfersRepository(
+      hospitalId,
+      skip,
+      limit,
+    ),
+    BloodTransferRepository.countReceivedTransfersRepository(hospitalId),
+  ]);
+
+  return { items, total };
 };
 
 export const getTransferByIdService = async (hospitalId, transferId) => {
@@ -178,6 +167,12 @@ export const getTransferByIdService = async (hospitalId, transferId) => {
   }
 
   return transfer;
+};
+
+const STATUS_ALLOWED_ACTOR = {
+  DISPATCHED: "sourceHospitalId",
+  RECEIVED: "destinationHospitalId",
+  COMPLETED: "sourceHospitalId",
 };
 
 export const cancelTransferService = async (hospitalId, transferId) => {
@@ -194,24 +189,49 @@ export const cancelTransferService = async (hospitalId, transferId) => {
     throw new AppError("Only pending transfers can be cancelled", 400);
   }
 
+  const counterpartyId =
+    transfer.sourceHospitalId === hospitalId
+      ? transfer.destinationHospitalId
+      : transfer.sourceHospitalId;
+
+  const cancelled = await prisma.$transaction(async (tx) => {
+    // Guard the status so two concurrent requests cannot both cancel.
+    const updated = await BloodTransferRepository.cancelPendingTransferTxRepository(
+      tx,
+      transferId,
+    );
+
+    if (!updated) {
+      throw new AppError(
+        "This transfer was already updated. Only pending transfers can be cancelled",
+        409,
+      );
+    }
+
+    // Release the reserved units back to the source inventory.
+    await BloodTransferRepository.releaseTransferUnitsRepository(tx, transferId);
+
+    // A cancelled transfer must not leave its request fulfilled.
+    await BloodTransferRepository.reopenRequestRepository(tx, transfer.requestId);
+
+    return updated;
+  });
+
   await NotificationService.send({
     type: NotificationType.BLOOD_TRANSFER_CANCELLED,
 
     recipient: {
-      hospitalId: hospitalId,
+      hospitalId: counterpartyId,
     },
 
     payload: {
       sourceHospitalName: transfer.sourceHospital.name,
-      bloodGroup: transfer.bloodGroup,
-      unitsTransferred: transfer.bloodUnits,
+      bloodGroup: transfer.bloodRequest.bloodGroup,
+      unitsTransferred: transfer.unitsTransferred,
     },
   });
 
-  return await BloodTransferRepository.updateTransferStatusRepository(
-    transferId,
-    "CANCELLED",
-  );
+  return cancelled;
 };
 
 export const updateTransferStatusService = async (
@@ -239,13 +259,31 @@ export const updateTransferStatusService = async (
     );
   }
 
+  const requiredActor = STATUS_ALLOWED_ACTOR[newStatus];
+  if (requiredActor && transfer[requiredActor] !== hospitalId) {
+    const party = requiredActor === "sourceHospitalId" ? "source" : "destination";
+    throw new AppError(
+      `Only the ${party} hospital can mark a transfer as ${newStatus}`,
+      403,
+    );
+  }
+
   const updatedTransfer = await prisma.$transaction(async (tx) => {
+    // Guard the status so two concurrent requests cannot both advance it.
     const updated =
-      await BloodTransferRepository.updateTransferStatusTxRepository(
+      await BloodTransferRepository.transitionTransferStatusTxRepository(
         tx,
         transferId,
+        currentStatus,
         newStatus,
       );
+
+    if (!updated) {
+      throw new AppError(
+        "This transfer was already updated by another request",
+        409,
+      );
+    }
 
     if (newStatus === "DISPATCHED") {
       await BloodTransferRepository.updateDispatchTimeRepository(
@@ -267,6 +305,7 @@ export const updateTransferStatusService = async (
       await BloodTransferRepository.markBloodUnitsTransferredRepository(
         tx,
         transferId,
+        transfer.destinationHospitalId,
       );
     }
 

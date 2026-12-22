@@ -12,10 +12,16 @@ import { Button } from "@/components/ui/button";
 import type { CampaignStatus } from "@/components/hospital/campaigns/CampaignStatusBadge";
 import type { CampaignDonor } from "@/components/hospital/campaigns/RegisteredDonorsTable";
 
+import { toast } from "sonner";
 import {
   getHospitalCampaignById,
   getCampaignRegistrations,
+  cancelCampaign,
+  completeCampaign,
 } from "@/services/campaign.services";
+import { recordCampaignDonation } from "@/services/donation.services";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   displayCampaignStatus,
   formatCampaignDate,
@@ -33,6 +39,17 @@ export default function CampaignDetailsPage() {
   const [donors, setDonors] = useState<CampaignDonor[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [recordingRegistrationId, setRecordingRegistrationId] = useState<string | null>(null);
+  const [recordingDonorName, setRecordingDonorName] = useState("");
+  const [campaignDonationDate, setCampaignDonationDate] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [campaignDonationBloodGroup, setCampaignDonationBloodGroup] = useState("O+");
+  const [campaignDonationVolume, setCampaignDonationVolume] = useState(450);
+  const [campaignDonationStatus, setCampaignDonationStatus] = useState<
+    "COMPLETED" | "REJECTED"
+  >("COMPLETED");
+  const [submittingCampaignDonation, setSubmittingCampaignDonation] = useState(false);
 
   const loadCampaign = useCallback(async () => {
     const [campaignResponse, registrationsResponse] = await Promise.all([
@@ -96,6 +113,56 @@ export default function CampaignDetailsPage() {
       .finally(() => setLoading(false));
   };
 
+  const handleCancel = async () => {
+    if (!campaign) return;
+    try {
+      const response = await cancelCampaign(campaign.id);
+      setCampaign(response.data.campaign);
+      toast.success("Campaign cancelled successfully");
+    } catch (e) {
+      toast.error(getErrorMessage(e, "Failed to cancel campaign"));
+    }
+  };
+
+  const handleComplete = async () => {
+    if (!campaign) return;
+    try {
+      const response = await completeCampaign(campaign.id);
+      setCampaign(response.data.campaign);
+      toast.success("Campaign completed successfully");
+    } catch (e) {
+      toast.error(getErrorMessage(e, "Failed to complete campaign"));
+    }
+  };
+
+  const handleRecordDonor = (registrationId: string, donorName: string) => {
+    setRecordingRegistrationId(registrationId);
+    setRecordingDonorName(donorName);
+    if (campaign) {
+      // default blood group from donor? keep O+
+    }
+  };
+
+  const handleSubmitCampaignDonation = async () => {
+    if (!recordingRegistrationId) return;
+    setSubmittingCampaignDonation(true);
+    try {
+      await recordCampaignDonation(recordingRegistrationId, {
+        donationDate: campaignDonationDate,
+        bloodGroup: campaignDonationBloodGroup,
+        volume: campaignDonationVolume,
+        status: campaignDonationStatus,
+      });
+      setRecordingRegistrationId(null);
+      await loadCampaign();
+      toast.success("Donation recorded successfully");
+    } catch (e) {
+      toast.error(getErrorMessage(e, "Failed to record donation"));
+    } finally {
+      setSubmittingCampaignDonation(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="dash-page flex min-h-[50vh] items-center justify-center">
@@ -139,6 +206,17 @@ export default function CampaignDetailsPage() {
         </p>
       </header>
 
+      {status === "Active" && (
+        <div className="flex flex-wrap gap-3">
+          <Button variant="primary" onClick={handleComplete}>
+            Complete Campaign
+          </Button>
+          <Button variant="secondary" onClick={handleCancel}>
+            Cancel Campaign
+          </Button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         {/* Left Column */}
         <div className="space-y-6 lg:col-span-2">
@@ -159,7 +237,83 @@ export default function CampaignDetailsPage() {
             targetDonors={campaign.targetDonors}
           />
 
-          <RegisteredDonorsTable donors={donors} />
+          <RegisteredDonorsTable donors={donors} onRecord={handleRecordDonor} />
+
+          {recordingRegistrationId && (
+            <div className="rounded-2xl border border-border bg-surface p-6 space-y-4">
+              <h2 className="card-title">
+                Record Donation for {recordingDonorName}
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="campDonationDate">Donation date</Label>
+                  <Input
+                    id="campDonationDate"
+                    type="date"
+                    value={campaignDonationDate}
+                    onChange={(e) => setCampaignDonationDate(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="campBloodGroup">Blood group</Label>
+                  <select
+                    id="campBloodGroup"
+                    value={campaignDonationBloodGroup}
+                    onChange={(e) => setCampaignDonationBloodGroup(e.target.value)}
+                    className="w-full rounded-2xl border border-border bg-input/50 px-3 py-2 text-sm"
+                  >
+                    {["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"].map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="campVolume">Volume (ml)</Label>
+                  <Input
+                    id="campVolume"
+                    type="number"
+                    value={campaignDonationVolume}
+                    onChange={(e) =>
+                      setCampaignDonationVolume(Number(e.target.value))
+                    }
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="campStatus">Status</Label>
+                  <select
+                    id="campStatus"
+                    value={campaignDonationStatus}
+                    onChange={(e) =>
+                      setCampaignDonationStatus(
+                        e.target.value as "COMPLETED" | "REJECTED",
+                      )
+                    }
+                    className="w-full rounded-2xl border border-border bg-input/50 px-3 py-2 text-sm"
+                  >
+                    <option value="COMPLETED">Completed</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  variant="primary"
+                  disabled={submittingCampaignDonation}
+                  onClick={handleSubmitCampaignDonation}
+                >
+                  {submittingCampaignDonation ? "Saving..." : "Save Donation"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setRecordingRegistrationId(null)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column */}

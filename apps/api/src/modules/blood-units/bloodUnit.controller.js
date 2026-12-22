@@ -22,26 +22,24 @@ export const bloodUnitInventory = asyncHandler(async (req, res, next) => {
   const hospitalId = req.hospital.id;
   const { page, limit, bloodGroup, status } = req.query;
 
-  const inventoryData =
-    await inventoryService.getHospitalInventoryService(
-      hospitalId,
-      parseInt(page) || 1,
-      parseInt(limit) || 10,
-      bloodGroup,
-      status,
-    );
-
-  // getHospitalInventoryService returns a grouped array
-  // [{ bloodGroup, _count: { id } }, ...].
-  const grouped = Array.isArray(inventoryData) ? inventoryData : [];
+  const inventory = await inventoryService.getHospitalInventoryService(
+    hospitalId,
+    parseInt(page) || 1,
+    parseInt(limit) || 10,
+    bloodGroup,
+    status,
+  );
 
   return res.status(200).json({
     status: "success",
     data: {
-      total: grouped.length,
+      total: inventory.total,
       page: parseInt(page) || 1,
       limit: parseInt(limit) || 10,
-      inventoryData: grouped,
+      // Available units grouped by blood group: [{ bloodGroup, _count: { id } }].
+      inventoryData: inventory.inventoryData,
+      // Filtered, paginated unit list.
+      units: inventory.units,
     },
     message: "Blood units data fetched successfully",
   });

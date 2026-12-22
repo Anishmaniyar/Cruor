@@ -49,11 +49,20 @@ export const getHospitalBloodUnits = async () => {
   return response.data;
 };
 
-/** GET /blood-units/inventory — available units grouped by blood group. */
-export const getHospitalInventory = async () => {
+/** GET /blood-units/inventory — grouped available counts plus a filtered unit list. */
+export const getHospitalInventory = async (params?: {
+  page?: number;
+  limit?: number;
+  bloodGroup?: string;
+  status?: BloodUnitStatus;
+}) => {
   const response = await api.get<
-    ApiResponse<{ inventoryData: InventoryGroup[] }>
-  >("/blood-units/inventory");
+    ApiResponse<{
+      inventoryData: InventoryGroup[];
+      units: BloodUnit[];
+      total: number;
+    }>
+  >("/blood-units/inventory", { params });
 
   return response.data;
 };

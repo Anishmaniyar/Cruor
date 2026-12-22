@@ -29,13 +29,6 @@ export const findBloodRequestByIdRepository = async (tx, requestId) => {
           name: true,
         },
       },
-
-      sourceHospital: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
     },
   });
 };
@@ -91,11 +84,17 @@ export const updateBloodRequestStatusRepository = async (
   });
 };
 
-export const getSentTransfersRepository = async (hospitalId) => {
+export const getSentTransfersRepository = async (
+  hospitalId,
+  skip = 0,
+  take = 20,
+) => {
   return await prisma.bloodTransfer.findMany({
     where: {
       sourceHospitalId: hospitalId,
     },
+    skip,
+    take,
     include: {
       destinationHospital: {
         select: {
@@ -131,11 +130,17 @@ export const getSentTransfersRepository = async (hospitalId) => {
   });
 };
 
-export const getReceivedTransfersRepository = async (hospitalId) => {
+export const getReceivedTransfersRepository = async (
+  hospitalId,
+  skip = 0,
+  take = 20,
+) => {
   return await prisma.bloodTransfer.findMany({
     where: {
       destinationHospitalId: hospitalId,
     },
+    skip,
+    take,
     include: {
       sourceHospital: {
         select: {
@@ -171,6 +176,18 @@ export const getReceivedTransfersRepository = async (hospitalId) => {
     orderBy: {
       createdAt: "desc",
     },
+  });
+};
+
+export const countSentTransfersRepository = async (hospitalId) => {
+  return await prisma.bloodTransfer.count({
+    where: { sourceHospitalId: hospitalId },
+  });
+};
+
+export const countReceivedTransfersRepository = async (hospitalId) => {
+  return await prisma.bloodTransfer.count({
+    where: { destinationHospitalId: hospitalId },
   });
 };
 
@@ -222,6 +239,45 @@ export const updateTransferStatusTxRepository = async (
   });
 };
 
+/**
+ * Move a transfer to a new status only if it still has the expected status.
+ * Returns null when another request already changed the status.
+ */
+export const transitionTransferStatusTxRepository = async (
+  tx,
+  transferId,
+  currentStatus,
+  newStatus,
+) => {
+  const result = await tx.bloodTransfer.updateMany({
+    where: { id: transferId, status: currentStatus },
+    data: { status: newStatus },
+  });
+
+  if (result.count === 0) {
+    return null;
+  }
+
+  return await tx.bloodTransfer.findUnique({ where: { id: transferId } });
+};
+
+/**
+ * Cancel a transfer only if it is still PENDING.
+ * Returns null when another request already changed the status.
+ */
+export const cancelPendingTransferTxRepository = async (tx, transferId) => {
+  const result = await tx.bloodTransfer.updateMany({
+    where: { id: transferId, status: "PENDING" },
+    data: { status: "CANCELLED" },
+  });
+
+  if (result.count === 0) {
+    return null;
+  }
+
+  return await tx.bloodTransfer.findUnique({ where: { id: transferId } });
+};
+
 export const updateDispatchTimeRepository = async (tx, transferId) => {
   return await tx.bloodTransfer.update({
     where: {
@@ -255,7 +311,12 @@ export const completeTransferRepository = async (tx, transferId) => {
   });
 };
 
-export const markBloodUnitsTransferredRepository = async (tx, transferId) => {
+export const markBloodUnitsTransferredRepository = async (
+  tx,
+  transferId,
+  destinationHospitalId,
+) => {
+  // Move the reserved units to the destination hospital's inventory.
   return await tx.bloodUnit.updateMany({
     where: {
       transfers: {
@@ -263,9 +324,41 @@ export const markBloodUnitsTransferredRepository = async (tx, transferId) => {
           transferId,
         },
       },
+      currentStatus: "RESERVED",
+    },
+    data: {
+      currentStatus: "AVAILABLE",
+      hospitalId: destinationHospitalId,
+    },
+  });
+};
+
+export const releaseTransferUnitsRepository = async (tx, transferId) => {
+  return await tx.bloodUnit.updateMany({
+    where: {
+      transfers: {
+        some: {
+          transferId,
+        },
+      },
+      currentStatus: "RESERVED",
     },
     data: {
       currentStatus: "AVAILABLE",
     },
+  });
+};
+
+export const reopenRequestRepository = async (tx, requestId) => {
+  return await tx.bloodRequest.updateMany({
+    where: { id: requestId, status: "FULFILLED" },
+    data: { status: "OPEN" },
+  });
+};
+
+export const findAcceptedOfferRepository = async (tx, requestId) => {
+  return await tx.bloodRequestResponse.findMany({
+    where: { bloodRequestId: requestId, status: "ACCEPTED" },
+    select: { id: true, respondingHospitalId: true },
   });
 };

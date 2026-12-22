@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { redisConnection } from "../../config/redis.js";
+import { isRedisEnabled, redisConnection } from "../../config/redis.js";
 import * as NotificationService from "./notification.service.js";
 import * as AppointmentService from "../appointments/appointment.service.js";
 import * as InventoryService from "../blood-units/inventory.service.js";
@@ -38,7 +38,8 @@ const sendSMS = async (recipient, message) => {
   // TODO: Integrate with SMS provider (Twilio, etc.)
 };
 
-const notificationWorker = new Worker(
+const notificationWorker = isRedisEnabled
+  ? new Worker(
   "notificationQueue",
 
   async (job) => {
@@ -105,13 +106,21 @@ const notificationWorker = new Worker(
     connection: redisConnection,
     concurrency: 10,
   },
-);
+    )
+  : null;
 
-notificationWorker.on("completed", (job) => {
-  console.log(`✅ Job ${job.id} completed`);
+notificationWorker?.on("error", (error) => {
+  logger.error(
+    { event: "notification.worker_error", error: error.message },
+    "NOTIFICATION WORKER ERROR",
+  );
 });
 
-notificationWorker.on("failed", async (job, err) => {
+notificationWorker?.on("completed", (job) => {
+  logger.debug({ event: "notification.job_completed", jobId: job.id }, "JOB COMPLETED");
+});
+
+notificationWorker?.on("failed", async (job, err) => {
   console.error(`❌ Job ${job?.id} failed`, err.message);
 
   // Track failed job in database
@@ -140,6 +149,8 @@ notificationWorker.on("failed", async (job, err) => {
   }
 });
 
-console.log("👷 Notification Worker started");
+if (notificationWorker) {
+  logger.info({ event: "notification.worker_started" }, "NOTIFICATION WORKER STARTED");
+}
 
 export default notificationWorker;

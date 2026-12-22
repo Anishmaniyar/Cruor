@@ -47,7 +47,9 @@ export const send = async (data) => {
       },
       "NOTIFICATION QUEUE FAILED",
     );
-    throw error;
+    // The notification row is already saved. A queue outage must not fail the
+    // appointment, donation, or campaign request that triggered it.
+    return createNotification;
   }
 
   logger.info(
@@ -80,26 +82,37 @@ export const sendBulk = async (type, recipients, payload) => {
       },
     );
 
-    // REDIS DISABLED - re-enable when Redis is configured
-    // Same as `send` above: the notification is persisted, dispatch is skipped.
-    await notificationQueue.add(
-      "sendNotificationJob",
-      {
-        notification: createdNotification,
-        recipient,
-      },
-      {
-        attempts: 3,
-        backoff: {
-          type: "exponential",
-          delay: 5000,
+    // Same as `send` above: the notification is persisted first. If the queue
+    // is unavailable the batch continues and the row stays for later retry.
+    try {
+      await notificationQueue.add(
+        "sendNotificationJob",
+        {
+          notification: createdNotification,
+          recipient,
         },
+        {
+          attempts: 3,
+          backoff: {
+            type: "exponential",
+            delay: 5000,
+          },
 
-        removeOnComplete: 100,
+          removeOnComplete: 100,
 
-        removeOnFail: 50,
-      },
-    );
+          removeOnFail: 50,
+        },
+      );
+    } catch (error) {
+      logger.error(
+        {
+          event: "notification.bulk_queue_failed",
+          notificationId: createdNotification.id,
+          type,
+        },
+        "NOTIFICATION BULK QUEUE FAILED",
+      );
+    }
 
     return createdNotification;
   });

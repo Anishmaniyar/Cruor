@@ -17,7 +17,12 @@ import {
   confirmAppointment,
   markNoShowAppointment,
   completeAppointment,
+  cancelHospitalAppointment,
 } from "@/services/appointment.services";
+import { recordAppointmentDonation } from "@/services/donation.services";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   displayStatus,
   formatAppointmentDate,
@@ -43,6 +48,18 @@ export default function AppointmentDetailsPage() {
   const [appointment, setAppointment] = useState<AppointmentBackend | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [showDonationForm, setShowDonationForm] = useState(false);
+  const [donationDate, setDonationDate] = useState(
+    new Date().toISOString().slice(0, 10),
+  );
+  const [donationBloodGroup, setDonationBloodGroup] = useState(
+    appointment?.user?.bloodGroup ?? "O+",
+  );
+  const [donationVolume, setDonationVolume] = useState(450);
+  const [donationStatus, setDonationStatus] = useState<"COMPLETED" | "REJECTED">(
+    "COMPLETED",
+  );
+  const [submittingDonation, setSubmittingDonation] = useState(false);
 
   const loadAppointment = useCallback(async () => {
     const response = await getHospitalAppointmentById(appointmentId);
@@ -71,6 +88,36 @@ export default function AppointmentDetailsPage() {
       cancelled = true;
     };
   }, [appointmentId]);
+
+  useEffect(() => {
+    if (appointment?.user?.bloodGroup) {
+      setDonationBloodGroup(appointment.user.bloodGroup);
+    }
+  }, [appointment?.user?.bloodGroup]);
+
+  const handleRecordDonation = () => {
+    setShowDonationForm(true);
+  };
+
+  const handleSubmitDonation = async () => {
+    if (!appointment) return;
+    setSubmittingDonation(true);
+    try {
+      await recordAppointmentDonation(appointment.id, {
+        donationDate,
+        bloodGroup: donationBloodGroup,
+        volume: donationVolume,
+        status: donationStatus,
+      });
+      updateStatus("COMPLETED");
+      setShowDonationForm(false);
+      toast.success("Donation recorded successfully");
+    } catch (e) {
+      toast.error(getErrorMessage(e, "Failed to record donation"));
+    } finally {
+      setSubmittingDonation(false);
+    }
+  };
 
   const handleRetry = () => {
     setLoading(true);
@@ -110,6 +157,16 @@ export default function AppointmentDetailsPage() {
       toast.success("Appointment marked as no show");
     } catch (e) {
       toast.error(getErrorMessage(e, "Failed to mark appointment as no show"));
+    }
+  };
+
+  const handleCancel = async () => {
+    try {
+      await cancelHospitalAppointment(appointmentId);
+      updateStatus("CANCELLED");
+      toast.success("Appointment cancelled successfully");
+    } catch (e) {
+      toast.error(getErrorMessage(e, "Failed to cancel appointment"));
     }
   };
 
@@ -185,7 +242,79 @@ export default function AppointmentDetailsPage() {
             onConfirm={handleConfirm}
             onComplete={handleComplete}
             onNoShow={handleNoShow}
+            onCancel={handleCancel}
+            onRecordDonation={handleRecordDonation}
           />
+
+          {showDonationForm && (
+            <div className="rounded-2xl border border-border bg-surface p-6 space-y-4">
+              <h2 className="card-title">Record Donation</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <Label htmlFor="donationDate">Donation date</Label>
+                  <Input
+                    id="donationDate"
+                    type="date"
+                    value={donationDate}
+                    onChange={(e) => setDonationDate(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="bloodGroup">Blood group</Label>
+                  <select
+                    id="bloodGroup"
+                    value={donationBloodGroup}
+                    onChange={(e) => setDonationBloodGroup(e.target.value)}
+                    className="w-full rounded-2xl border border-border bg-input/50 px-3 py-2 text-sm"
+                  >
+                    {["O+", "O-", "A+", "A-", "B+", "B-", "AB+", "AB-"].map((g) => (
+                      <option key={g} value={g}>
+                        {g}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label htmlFor="volume">Volume (ml)</Label>
+                  <Input
+                    id="volume"
+                    type="number"
+                    value={donationVolume}
+                    onChange={(e) => setDonationVolume(Number(e.target.value))}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="status">Status</Label>
+                  <select
+                    id="status"
+                    value={donationStatus}
+                    onChange={(e) =>
+                      setDonationStatus(e.target.value as "COMPLETED" | "REJECTED")
+                    }
+                    className="w-full rounded-2xl border border-border bg-input/50 px-3 py-2 text-sm"
+                  >
+                    <option value="COMPLETED">Completed</option>
+                    <option value="REJECTED">Rejected</option>
+                  </select>
+                </div>
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  variant="primary"
+                  disabled={submittingDonation}
+                  onClick={handleSubmitDonation}
+                >
+                  {submittingDonation ? "Saving..." : "Save Donation"}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => setShowDonationForm(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Right Column */}

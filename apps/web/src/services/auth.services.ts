@@ -16,6 +16,7 @@ export interface CurrentUser {
   dateOfBirth: string | null;
   bloodGroup: string | null;
   phoneNo: string | null;
+  address: string | null;
 }
 
 export interface CurrentHospital {
@@ -74,6 +75,21 @@ export const changePassword = async (data: ChangePasswordSchemaType) => {
   return response.data;
 };
 
+export const updateUserProfile = async (
+  data: {
+    name?: string;
+    email?: string;
+    phoneNo?: string;
+    gender?: string;
+    dateOfBirth?: string;
+    bloodGroup?: string;
+    address?: string;
+  },
+) => {
+  const response = await api.patch("/auth/me", data);
+  return response.data;
+};
+
 /* ─── Hospital auth ─── */
 
 export interface HospitalRegisterPayload {
@@ -126,7 +142,7 @@ export const changeHospitalPassword = async (data: {
 
 export const updateHospitalProfile = async (
   id: string,
-  data: { name?: string; email?: string; phoneNo?: string },
+  data: { name?: string; email?: string; phoneNo?: string; address?: string },
 ) => {
   const response = await api.patch(`/hospitals/${id}`, data);
   return response.data;

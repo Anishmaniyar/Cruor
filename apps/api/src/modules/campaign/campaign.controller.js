@@ -65,7 +65,31 @@ export const updateCampaign = asyncHandler(async (req, res) => {
   });
 });
 
-export const cancelCampaign = asyncHandler(async (req, res) => {});
+export const cancelCampaign = asyncHandler(async (req, res) => {
+  const campaignId = req.params.id;
+  const hospitalId = req.hospital.id;
+
+  const campaign = await campaignService.cancelCampaignService(
+    hospitalId,
+    campaignId,
+  );
+
+  logger.info(
+    {
+      event: "campaign.cancelled",
+      requestId: res.locals.requestId,
+      campaignId: campaign.id,
+      hospitalId,
+    },
+    "CAMPAIGN CANCELLED",
+  );
+
+  return res.status(200).json({
+    status: "success",
+    data: { campaign },
+    message: "Campaign cancelled successfully",
+  });
+});
 
 export const viewCampaign = asyncHandler(async (req, res) => {
   const campaigns = await campaignService.getCampaignService();
@@ -208,4 +232,28 @@ export const viewCampaignRegistration = asyncHandler(async (req, res) => {
   });
 });
 
-export const completeCampaign = asyncHandler(async (req, res) => {});
+export const completeCampaign = asyncHandler(async (req, res) => {
+  const campaignId = req.params.id;
+  const hospitalId = req.hospital.id;
+
+  const campaign = await campaignService.completeCampaignService(
+    hospitalId,
+    campaignId,
+  );
+
+  logger.info(
+    {
+      event: "campaign.completed",
+      requestId: res.locals.requestId,
+      campaignId: campaign.id,
+      hospitalId,
+    },
+    "CAMPAIGN COMPLETED",
+  );
+
+  return res.status(200).json({
+    status: "success",
+    data: { campaign },
+    message: "Campaign completed successfully",
+  });
+});

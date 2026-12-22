@@ -5,13 +5,19 @@ import {
   createBloodRequestSchema,
   requestIdParamSchema,
   selectOfferSchema,
+  offerResponseSchema,
+  updateBloodRequestSchema,
 } from "./bloodRequest.validator.js";
 import {
   createBloodRequestData,
+  updateBloodRequestData,
   getMyRequests,
   getAvailableRequests,
   getBloodRequestById,
   getRequestResponses,
+  getIncomingOffers,
+  getOutgoingOffers,
+  rejectIncomingOffer,
   getMyResponse,
   acceptBloodRequest,
   rejectBloodRequest,
@@ -30,9 +36,22 @@ router.post(
   createBloodRequestData,
 );
 
+router.patch(
+  "/:id",
+  verifyHospital,
+  validateRequest(updateBloodRequestSchema),
+  updateBloodRequestData,
+);
+
 router.get("/my", verifyHospital, getMyRequests);
 
 router.get("/available", verifyHospital, getAvailableRequests);
+
+// ── Offers ──────────────────────────────────
+
+router.get("/offers/incoming", verifyHospital, getIncomingOffers);
+
+router.get("/offers/outgoing", verifyHospital, getOutgoingOffers);
 
 router.get(
   "/:id",
@@ -78,6 +97,13 @@ router.patch(
   verifyHospital,
   validateRequest(requestIdParamSchema),
   cancelBloodRequest,
+);
+
+router.patch(
+  "/:id/offers/:responseId/reject",
+  verifyHospital,
+  validateRequest(offerResponseSchema),
+  rejectIncomingOffer,
 );
 
 router.post(

@@ -6,11 +6,15 @@ import { PrismaPg } from "@prisma/adapter-pg";
 // integration suite run against a local/container test database without
 // requiring a Neon endpoint. It is a real PrismaClient against a real DB -
 // Prisma is NOT mocked in integration tests.
-if (!process.env.DATABASE_URL) {
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+if (!process.env.TEST_DATABASE_URL) {
+  throw new Error("TEST_DATABASE_URL is required for integration tests");
 }
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+// Integration tests always use the dedicated test database, never the
+// production database from DATABASE_URL.
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+
+const adapter = new PrismaPg({ connectionString: process.env.TEST_DATABASE_URL });
 export const testDb = new PrismaClient({ adapter });
 
 // Connect to the test database (migrations must already be applied by the test

@@ -114,17 +114,8 @@ export default function ProfileOverview() {
 
       <div className="profile-card__foot">
         <p className="profile-card__note">
-          Profile updates are not available yet — the backend does not expose an
-          update endpoint for donor profiles.
+          Use the Personal information tab to update your profile details.
         </p>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled
-          title="Profile update endpoint is not implemented on the backend yet"
-        >
-          Update profile
-        </Button>
       </div>
     </div>
   );

@@ -1,5 +1,11 @@
 import prisma from "../../db.js";
 
+// Start of today (local time). Units that expire before this date cannot be used.
+const startOfToday = () => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+};
+
 export const findBloodUnitsofHospital = async (hospitalId) => {
   return await prisma.bloodUnit.findMany({
     where: {
@@ -145,23 +151,29 @@ export const findAndReserveUnitsWithLockTxRepo = async (
       hospitalId,
       bloodGroup,
       currentStatus: "AVAILABLE",
+      expirationDate: { gte: startOfToday() },
     },
     take: count,
-    lock: {
-      mode: "update",
-    },
+    orderBy: { collectionDate: "asc" },
   });
 
   if (units.length < count) {
     return null;
   }
 
-  await tx.bloodUnit.updateMany({
+  const unitIds = units.map((u) => u.id);
+
+  const reserved = await tx.bloodUnit.updateMany({
     where: {
-      id: { in: units.map((u) => u.id) },
+      id: { in: unitIds },
+      currentStatus: "AVAILABLE",
     },
     data: { currentStatus: "RESERVED" },
   });
 
-  return units;
+  if (reserved.count < count) {
+    return null;
+  }
+
+  return await tx.bloodUnit.findMany({ where: { id: { in: unitIds } } });
 };

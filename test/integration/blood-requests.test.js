@@ -281,4 +281,168 @@ describe("Blood requests (integration)", () => {
       .expect(200);
     expect(getRes.body.data.status).toBe("CANCELLED");
   });
+
+  it("updates an open request owned by the hospital", async () => {
+    const { token } = await createHospital({ email: "hosp-updreq@example.com" });
+
+    const created = await request(app)
+      .post("/api/v1/blood-requests")
+      .set(authHeader(token))
+      .send({
+        bloodGroup: "O+",
+        unitsRequired: 2,
+        priority: "LOW",
+        reason: "Initial reason for the request",
+      })
+      .expect(201);
+    const id = created.body.data.bloodRequestData.id;
+
+    const updated = await request(app)
+      .patch(`/api/v1/blood-requests/${id}`)
+      .set(authHeader(token))
+      .send({
+        unitsRequired: 4,
+        priority: "CRITICAL",
+        reason: "Condition changed, more units needed",
+      })
+      .expect(200);
+
+    expect(updated.body.data.bloodRequestData.unitsRequired).toBe(4);
+    expect(updated.body.data.bloodRequestData.priority).toBe("CRITICAL");
+    expect(updated.body.data.bloodRequestData.reason).toBe(
+      "Condition changed, more units needed",
+    );
+  });
+
+  it("rejects updates to another hospital's request", async () => {
+    const { token: ownerToken } = await createHospital({
+      email: "hosp-updowner@example.com",
+    });
+    const { token: otherToken } = await createHospital({
+      email: "hosp-updother@example.com",
+    });
+
+    const created = await request(app)
+      .post("/api/v1/blood-requests")
+      .set(authHeader(ownerToken))
+      .send({
+        bloodGroup: "B+",
+        unitsRequired: 1,
+        priority: "LOW",
+        reason: "Reason for the owned request",
+      })
+      .expect(201);
+    const id = created.body.data.bloodRequestData.id;
+
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}`)
+      .set(authHeader(otherToken))
+      .send({ unitsRequired: 9 })
+      .expect(403);
+
+    const getRes = await request(app)
+      .get(`/api/v1/blood-requests/${id}`)
+      .set(authHeader(ownerToken))
+      .expect(200);
+    expect(getRes.body.data.unitsRequired).toBe(1);
+  });
+
+  it("validates blood group and required quantity on update", async () => {
+    const { token } = await createHospital({ email: "hosp-updvalid@example.com" });
+
+    const created = await request(app)
+      .post("/api/v1/blood-requests")
+      .set(authHeader(token))
+      .send({
+        bloodGroup: "A-",
+        unitsRequired: 1,
+        priority: "LOW",
+        reason: "Reason for the validation request",
+      })
+      .expect(201);
+    const id = created.body.data.bloodRequestData.id;
+
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}`)
+      .set(authHeader(token))
+      .send({ bloodGroup: "Z+" })
+      .expect(400);
+
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}`)
+      .set(authHeader(token))
+      .send({ unitsRequired: 0 })
+      .expect(400);
+
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}`)
+      .set(authHeader(token))
+      .send({})
+      .expect(400);
+  });
+
+  it("prevents invalid request status transitions", async () => {
+    const { token } = await createHospital({ email: "hosp-statusreq@example.com" });
+    const { token: otherToken } = await createHospital({
+      email: "hosp-statusother@example.com",
+    });
+
+    const created = await request(app)
+      .post("/api/v1/blood-requests")
+      .set(authHeader(token))
+      .send({
+        bloodGroup: "O-",
+        unitsRequired: 1,
+        priority: "MEDIUM",
+        reason: "Reason for the status transition test",
+      })
+      .expect(201);
+    const id = created.body.data.bloodRequestData.id;
+
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}/cancel`)
+      .set(authHeader(token))
+      .expect(200);
+
+    // A cancelled request cannot be cancelled, updated, or accepted again.
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}/cancel`)
+      .set(authHeader(token))
+      .expect(400);
+
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}`)
+      .set(authHeader(token))
+      .send({ unitsRequired: 2 })
+      .expect(400);
+
+    await request(app)
+      .post(`/api/v1/blood-requests/${id}/accept`)
+      .set(authHeader(otherToken))
+      .expect(400);
+  });
+
+  it("prevents another hospital from cancelling a request", async () => {
+    const { token } = await createHospital({ email: "hosp-cancelowner@example.com" });
+    const { token: otherToken } = await createHospital({
+      email: "hosp-cancelother@example.com",
+    });
+
+    const created = await request(app)
+      .post("/api/v1/blood-requests")
+      .set(authHeader(token))
+      .send({
+        bloodGroup: "AB-",
+        unitsRequired: 1,
+        priority: "LOW",
+        reason: "Reason for the cancel ownership test",
+      })
+      .expect(201);
+    const id = created.body.data.bloodRequestData.id;
+
+    await request(app)
+      .patch(`/api/v1/blood-requests/${id}/cancel`)
+      .set(authHeader(otherToken))
+      .expect(403);
+  });
 });

@@ -8,14 +8,14 @@ export const getDashboard = asyncHandler(async (req, res) => {
     await Promise.all([
       prisma.donation.count({ where: { userId } }),
       prisma.donation.findFirst({
-        where: { userId },
+        where: { userId, status: "COMPLETED" },
         orderBy: { donationDate: "desc" },
       }),
       prisma.appointment.findFirst({
         where: {
           userId,
           status: { in: ["BOOKED", "CONFIRMED"] },
-          appointmentDate: { gte: new Date() },
+          appointmentDate: { gte: new Date(new Date().setHours(0, 0, 0, 0)) },
         },
         orderBy: { appointmentDate: "asc" },
         include: { hospital: { select: { name: true } } },
@@ -27,7 +27,7 @@ export const getDashboard = asyncHandler(async (req, res) => {
       }),
     ]);
 
-  const livesImpacted = totalDonations * 2;
+  const livesImpacted = totalDonations * 3;
 
   let eligiblity = null;
   if (lastDonation) {
@@ -49,7 +49,9 @@ export const getDashboard = asyncHandler(async (req, res) => {
           }
         : null,
       eligiblity,
+      eligibility: eligiblity,
       nearByCampaigns,
+      nearbyCampaigns: nearByCampaigns,
     },
   });
 });

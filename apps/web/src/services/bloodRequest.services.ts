@@ -24,6 +24,23 @@ export interface BloodRequest {
   responses?: BloodRequestResponse[];
 }
 
+export interface BloodRequestOffer {
+  id: string;
+  bloodRequestId: string;
+  respondingHospitalId: string;
+  status: string;
+  createdAt: string;
+  bloodRequest?: {
+    id: string;
+    bloodGroup: string;
+    unitsRequired: number;
+    priority: string;
+    status: string;
+    createdAt: string;
+  };
+  respondingHospital?: { id: string; name: string; address?: string | null };
+}
+
 interface ApiResponse<T> {
   status: string;
   message?: string;
@@ -67,6 +84,22 @@ export const createBloodRequest = async (data: {
   return response.data;
 };
 
+export const updateBloodRequest = async (
+  id: string,
+  data: {
+    bloodGroup?: string;
+    unitsRequired?: number;
+    priority?: string;
+    reason?: string;
+  },
+) => {
+  const response = await api.patch<ApiResponse<{ bloodRequestData: BloodRequest }>>(
+    `/blood-requests/${id}`,
+    data,
+  );
+  return response.data;
+};
+
 export const acceptBloodRequest = async (id: string) => {
   const response = await api.post<ApiResponse<BloodRequestResponse>>(
     `/blood-requests/${id}/accept`,
@@ -84,6 +117,30 @@ export const rejectBloodRequest = async (id: string) => {
 export const cancelBloodRequest = async (id: string) => {
   const response = await api.patch<ApiResponse<BloodRequest>>(
     `/blood-requests/${id}/cancel`,
+  );
+  return response.data;
+};
+
+export const getIncomingOffers = async () => {
+  const response = await api.get<ApiResponse<BloodRequestOffer[]>>(
+    "/blood-requests/offers/incoming",
+  );
+  return response.data;
+};
+
+export const getOutgoingOffers = async () => {
+  const response = await api.get<ApiResponse<BloodRequestOffer[]>>(
+    "/blood-requests/offers/outgoing",
+  );
+  return response.data;
+};
+
+export const rejectIncomingOffer = async (
+  requestId: string,
+  responseId: string,
+) => {
+  const response = await api.patch<ApiResponse<BloodRequestOffer>>(
+    `/blood-requests/${requestId}/offers/${responseId}/reject`,
   );
   return response.data;
 };

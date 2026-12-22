@@ -227,4 +227,188 @@ describe("Campaigns (integration)", () => {
     });
     expect(reg.status).toBe("CANCELLED");
   });
+
+  it("updates a campaign owned by the hospital", async () => {
+    const { token } = await createHospital({ email: "hosp-update@example.com" });
+
+    const campRes = await request(app)
+      .post("/api/v1/campaigns")
+      .set(authHeader(token))
+      .send({
+        campName: "Update Drive",
+        description: "A campaign to test updates.",
+        address: "Old Address",
+        campaignDate: futureDate(),
+        startTime: "09:00",
+        endTime: "15:00",
+        targetDonors: 10,
+      })
+      .expect(201);
+    const campaignId = campRes.body.data.campaign.id;
+
+    const updateRes = await request(app)
+      .patch(`/api/v1/campaigns/${campaignId}`)
+      .set(authHeader(token))
+      .send({ address: "New Address", targetDonors: 20 })
+      .expect(200);
+
+    expect(updateRes.body.data.campaign.address).toBe("New Address");
+    expect(updateRes.body.data.campaign.targetDonors).toBe(20);
+  });
+
+  it("prevents a hospital from updating another hospital's campaign", async () => {
+    const { token: ownerToken } = await createHospital({
+      email: "hosp-owner@example.com",
+    });
+    const { token: otherToken } = await createHospital({
+      email: "hosp-othercamp@example.com",
+    });
+
+    const campRes = await request(app)
+      .post("/api/v1/campaigns")
+      .set(authHeader(ownerToken))
+      .send({
+        campName: "Owner Drive",
+        description: "A campaign owned by one hospital.",
+        address: "Owner Address",
+        campaignDate: futureDate(),
+        startTime: "09:00",
+        endTime: "15:00",
+        targetDonors: 10,
+      })
+      .expect(201);
+    const campaignId = campRes.body.data.campaign.id;
+
+    await request(app)
+      .patch(`/api/v1/campaigns/${campaignId}`)
+      .set(authHeader(otherToken))
+      .send({ address: "Hacked Address" })
+      .expect(403);
+  });
+
+  it("cancels a campaign and blocks further registration", async () => {
+    const { token: hospitalToken } = await createHospital({
+      email: "hosp-campcancel@example.com",
+    });
+    const { token: donorToken } = await createDonor({
+      email: "donor-campcancel@example.com",
+    });
+
+    const campRes = await request(app)
+      .post("/api/v1/campaigns")
+      .set(authHeader(hospitalToken))
+      .send({
+        campName: "Cancel Campaign Drive",
+        description: "A campaign to test cancellation.",
+        address: "Camp Address",
+        campaignDate: futureDate(),
+        startTime: "09:00",
+        endTime: "15:00",
+        targetDonors: 10,
+      })
+      .expect(201);
+    const campaignId = campRes.body.data.campaign.id;
+
+    const cancelRes = await request(app)
+      .patch(`/api/v1/campaigns/${campaignId}/cancel`)
+      .set(authHeader(hospitalToken))
+      .expect(200);
+    expect(cancelRes.body.data.campaign.status).toBe("CANCELLED");
+
+    await request(app)
+      .post(`/api/v1/campaigns/${campaignId}/register`)
+      .set(authHeader(donorToken))
+      .expect(404);
+  });
+
+  it("completes a campaign", async () => {
+    const { token } = await createHospital({
+      email: "hosp-campcomplete@example.com",
+    });
+
+    const campRes = await request(app)
+      .post("/api/v1/campaigns")
+      .set(authHeader(token))
+      .send({
+        campName: "Complete Campaign Drive",
+        description: "A campaign to test completion.",
+        address: "Camp Address",
+        campaignDate: futureDate(),
+        startTime: "09:00",
+        endTime: "15:00",
+        targetDonors: 10,
+      })
+      .expect(201);
+    const campaignId = campRes.body.data.campaign.id;
+
+    const completeRes = await request(app)
+      .patch(`/api/v1/campaigns/${campaignId}/complete`)
+      .set(authHeader(token))
+      .expect(200);
+    expect(completeRes.body.data.campaign.status).toBe("COMPLETED");
+  });
+
+  it("lists registrations for a hospital campaign with correct count", async () => {
+    const { token: hospitalToken } = await createHospital({
+      email: "hosp-reglist@example.com",
+    });
+    const { token: donorToken } = await createDonor({
+      email: "donor-reglist@example.com",
+    });
+
+    const campRes = await request(app)
+      .post("/api/v1/campaigns")
+      .set(authHeader(hospitalToken))
+      .send({
+        campName: "Registration List Drive",
+        description: "A campaign to test registration listing.",
+        address: "Camp Address",
+        campaignDate: futureDate(),
+        startTime: "09:00",
+        endTime: "15:00",
+        targetDonors: 10,
+      })
+      .expect(201);
+    const campaignId = campRes.body.data.campaign.id;
+
+    await request(app)
+      .post(`/api/v1/campaigns/${campaignId}/register`)
+      .set(authHeader(donorToken))
+      .expect(200);
+
+    const regRes = await request(app)
+      .get(`/api/v1/campaigns/${campaignId}/registrations`)
+      .set(authHeader(hospitalToken))
+      .expect(200);
+
+    expect(regRes.body.data.totalRegistrations).toBe(1);
+    expect(regRes.body.data.allRegistrations.length).toBe(1);
+  });
+
+  it("prevents registration for a past-date campaign", async () => {
+    const { token: hospitalToken } = await createHospital({
+      email: "hosp-pastcamp@example.com",
+    });
+    const { token: donorToken } = await createDonor({
+      email: "donor-pastcamp@example.com",
+    });
+
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    const campRes = await request(app)
+      .post("/api/v1/campaigns")
+      .set(authHeader(hospitalToken))
+      .send({
+        campName: "Past Campaign Drive",
+        description: "A campaign with a past date.",
+        address: "Camp Address",
+        campaignDate: d.toISOString().slice(0, 10),
+        startTime: "09:00",
+        endTime: "15:00",
+        targetDonors: 10,
+      });
+
+    // Creation should be rejected for past dates
+    expect(campRes.status).toBe(400);
+  });
 });

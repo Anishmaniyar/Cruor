@@ -20,6 +20,7 @@ export interface DonationHistoryItem {
   donationDate: string;
   status: DonationStatus;
   hospitalName: string;
+  campaignName: string | null;
   type: "Appointment" | "Campaign";
   time: string | null;
 }

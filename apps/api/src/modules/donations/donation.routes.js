@@ -2,6 +2,7 @@ import { Router } from "express";
 import { verifyHospital } from "../../middleware/authorize.js";
 import { verifyUser } from "../auth/auth.middleware.js";
 import { validateRequest } from "../../middleware/validateRequest.js";
+import { validateUuidParam } from "../../middleware/validateUuidParam.js";
 import {
   // completeDonationController,
   donationAppointment,
@@ -39,7 +40,12 @@ router.get("/my/:id", verifyUser, viewMyDonationUserId);
 
 router.get("/hospital", verifyHospital, viewHospitalDonation);
 
-router.patch("/:id/reject", verifyHospital, rejectDonationController);
+router.patch(
+  "/:id/reject",
+  verifyHospital,
+  validateUuidParam(),
+  rejectDonationController,
+);
 
 // router.patch("/:id/complete", verifyHospital, completeDonationController);
 

@@ -192,4 +192,76 @@ describe("Donations (integration)", () => {
 
     expect(res.body.data.totalDonation).toBeGreaterThanOrEqual(1);
   });
+
+  it("replays an idempotent donation request from cache", async () => {
+    const { hospital, token: hospitalToken } = await createHospital({
+      email: "hosp-idemdon@example.com",
+    });
+    const { token: donorToken } = await createDonor({ email: "donor-idemdon@example.com" });
+
+    const date = futureDate();
+    const bookRes = await request(app)
+      .post("/api/v1/appointments")
+      .set(authHeader(donorToken))
+      .send({ hospitalId: hospital.id, appointmentDate: date, appointmentTime: "10:00" })
+      .expect(201);
+    const appointmentId = bookRes.body.data.appointment.id;
+
+    await request(app)
+      .patch(`/api/v1/appointments/${appointmentId}/confirm`)
+      .set(authHeader(hospitalToken))
+      .expect(200);
+
+    const body = { donationDate: futureDate(), bloodGroup: "O+", volume: 450, status: "COMPLETED" };
+
+    const first = await request(app)
+      .post(`/api/v1/donations/appointments/${appointmentId}`)
+      .set(authHeader(hospitalToken))
+      .set("Idempotency-Key", "donation-replay-key")
+      .send(body)
+      .expect(201);
+
+    const replay = await request(app)
+      .post(`/api/v1/donations/appointments/${appointmentId}`)
+      .set(authHeader(hospitalToken))
+      .set("Idempotency-Key", "donation-replay-key")
+      .send(body)
+      .expect(200);
+
+    expect(replay.body.data.cached).toBe(true);
+    expect(replay.body.data.donation.id).toBe(first.body.data.donation.id);
+  });
+
+  it("updates donor donation history after a donation", async () => {
+    const { hospital, token: hospitalToken } = await createHospital({
+      email: "hosp-hist@example.com",
+    });
+    const { token: donorToken } = await createDonor({ email: "donor-hist@example.com" });
+
+    const date = futureDate();
+    const bookRes = await request(app)
+      .post("/api/v1/appointments")
+      .set(authHeader(donorToken))
+      .send({ hospitalId: hospital.id, appointmentDate: date, appointmentTime: "10:00" })
+      .expect(201);
+    const appointmentId = bookRes.body.data.appointment.id;
+
+    await request(app)
+      .patch(`/api/v1/appointments/${appointmentId}/confirm`)
+      .set(authHeader(hospitalToken))
+      .expect(200);
+
+    await request(app)
+      .post(`/api/v1/donations/appointments/${appointmentId}`)
+      .set(authHeader(hospitalToken))
+      .send({ donationDate: futureDate(), bloodGroup: "O+", volume: 450, status: "COMPLETED" })
+      .expect(201);
+
+    const res = await request(app)
+      .get("/api/v1/donations/my")
+      .set(authHeader(donorToken))
+      .expect(200);
+
+    expect(res.body.data.totalDonation).toBeGreaterThanOrEqual(1);
+  });
 });

@@ -31,6 +31,7 @@ export default function InventoryPage() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("all");
+  const [selectedBloodGroup, setSelectedBloodGroup] = useState("all");
 
   const loadData = useCallback(async () => {
     try {
@@ -103,6 +104,10 @@ export default function InventoryPage() {
       filtered = filtered.filter((u) => u.currentStatus === activeFilter);
     }
 
+    if (selectedBloodGroup !== "all") {
+      filtered = filtered.filter((u) => u.bloodGroup === selectedBloodGroup);
+    }
+
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       filtered = filtered.filter(
@@ -115,7 +120,7 @@ export default function InventoryPage() {
     }
 
     return filtered;
-  }, [bloodUnits, activeFilter, searchQuery]);
+  }, [bloodUnits, activeFilter, searchQuery, selectedBloodGroup]);
 
   if (loading) {
     return (
@@ -189,6 +194,8 @@ export default function InventoryPage() {
         onSearchChange={setSearchQuery}
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}
+        selectedBloodGroup={selectedBloodGroup}
+        onBloodGroupChange={setSelectedBloodGroup}
       />
 
       {filteredUnits.length > 0 ? (

@@ -77,6 +77,18 @@ export const getHospitalCampaignById = async (campaignId: string) => {
   return response.data;
 };
 
+// Cancel a hospital campaign
+export const cancelCampaign = async (campaignId: string) => {
+  const response = await api.patch(`/campaigns/${campaignId}/cancel`);
+  return response.data;
+};
+
+// Complete a hospital campaign
+export const completeCampaign = async (campaignId: string) => {
+  const response = await api.patch(`/campaigns/${campaignId}/complete`);
+  return response.data;
+};
+
 // Get registrations for a specific campaign (hospital view)
 export const getCampaignRegistrations = async (campaignId: string) => {
   const response = await api.get(`/campaigns/${campaignId}/registrations`);

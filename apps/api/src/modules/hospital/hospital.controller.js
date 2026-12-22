@@ -30,7 +30,7 @@ export const getHospitalId = asyncHandler(async (req, res, next) => {
 });
 
 export const updateHospital = asyncHandler(async (req, res, next) => {
-  const { email, name, phoneNo } = req.body;
+  const { email, name, phoneNo, address } = req.body;
   const id = req.params.id;
 
   // Ownership guard: a hospital may only update its own profile.
@@ -44,6 +44,7 @@ export const updateHospital = asyncHandler(async (req, res, next) => {
     email,
     name,
     phoneNo,
+    address,
   });
 
   logger.info(

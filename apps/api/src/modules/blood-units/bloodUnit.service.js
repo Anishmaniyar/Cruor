@@ -1,8 +1,12 @@
 import * as bloodUnitRepository from "./bloodUnit.repository.js";
+import * as inventoryRepository from "./inventory.repository.js";
 import AppError from "../../utils/appError.js";
 import { allowedTransitions } from "./bloodUnit.transitions.js";
 
 export const getbloodUnitofHospitalService = async (hospitalId) => {
+  // Expire units past their expiration date before reading inventory.
+  await inventoryRepository.expireOverdueUnitsRepository(hospitalId);
+
   const bloodUnits =
     await bloodUnitRepository.findBloodUnitsofHospital(hospitalId);
 

@@ -3,7 +3,12 @@ import { NotificationType } from "../notifications/notification.constants.js";
 import prisma from "../../db.js";
 import * as AuthRepository from "./auth.repository.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
-import { hashRefreshToken } from "./auth.utils.js";
+import {
+  ACCESS_TOKEN_TTL_MS,
+  REFRESH_TOKEN_TTL_MS,
+  getAuthCookieOptions,
+  hashRefreshToken,
+} from "./auth.utils.js";
 import AppError from "../../utils/appError.js";
 import bcrypt from "bcrypt";
 import { logger } from "../../utils/logger.js";
@@ -24,6 +29,12 @@ export const refreshAccessToken = async (req, res, next) => {
   );
 
   if (!storedToken || storedToken.isRevoked) {
+    if (storedToken?.isRevoked) {
+      await revokeAllRefreshTokensForEntity(
+        storedToken.userId,
+        storedToken.hospitalId,
+      );
+    }
     return next(new AppError("Invalid or revoked refresh token", 401));
   }
 
@@ -66,19 +77,9 @@ export const refreshAccessToken = async (req, res, next) => {
   // Generate new access token.
   const accessToken = generateAccessToken(entity);
 
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 15 * 60 * 1000,
-  });
+  res.cookie("accessToken", accessToken, getAuthCookieOptions(ACCESS_TOKEN_TTL_MS));
 
-  res.cookie("refreshToken", newRefreshToken, {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-    maxAge: 7 * 24 * 60 * 60 * 1000,
-  });
+  res.cookie("refreshToken", newRefreshToken, getAuthCookieOptions(REFRESH_TOKEN_TTL_MS));
 
   logger.info(
     {
@@ -97,25 +98,45 @@ export const refreshAccessToken = async (req, res, next) => {
   };
 };
 
+export const revokeAllRefreshTokensForEntity = async (userId, hospitalId) => {
+  if (userId) {
+    await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, userId);
+  }
+  if (hospitalId) {
+    await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, null, hospitalId);
+  }
+};
+
+export const revokeSessionRefreshTokens = async (req) => {
+  const refreshToken = req.cookies?.refreshToken;
+
+  if (refreshToken) {
+    const storedToken = await AuthRepository.findRefreshTokenByHashRepo(
+      prisma,
+      hashRefreshToken(refreshToken),
+    );
+    if (storedToken) {
+      await AuthRepository.revokeRefreshTokenRepo(prisma, storedToken.id);
+      await revokeAllRefreshTokensForEntity(
+        storedToken.userId,
+        storedToken.hospitalId,
+      );
+    }
+  }
+
+  if (req.user?.id) {
+    await revokeAllRefreshTokensForEntity(req.user.id, null);
+  }
+  if (req.hospital?.id) {
+    await revokeAllRefreshTokensForEntity(null, req.hospital.id);
+  }
+};
+
 export const logoutUser = async (req, res, next) => {
-  if (req.user) {
-    await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, req.user.id);
-  }
-  if (req.hospital) {
-    await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, null, req.hospital.id);
-  }
+  await revokeSessionRefreshTokens(req);
 
-  res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
-
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
+  res.clearCookie("accessToken", getAuthCookieOptions());
+  res.clearCookie("refreshToken", getAuthCookieOptions());
 
   logger.info(
     {
@@ -133,21 +154,10 @@ export const logoutUser = async (req, res, next) => {
 };
 
 export const logoutHospital = async (req, res, next) => {
-  if (req.hospital) {
-    await AuthRepository.revokeAllUserRefreshTokensRepo(prisma, null, req.hospital.id);
-  }
+  await revokeSessionRefreshTokens(req);
 
-  res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
-
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
+  res.clearCookie("accessToken", getAuthCookieOptions());
+  res.clearCookie("refreshToken", getAuthCookieOptions());
 
   logger.info(
     {
