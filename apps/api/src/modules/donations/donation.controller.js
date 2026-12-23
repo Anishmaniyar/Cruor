@@ -1,7 +1,6 @@
 import asyncHandler from "../../utils/asyncHandler.js";
 import { logger } from "../../utils/logger.js";
 import * as DonationService from "./donation.service.js";
-import * as DonationRepository from "./donation.repository.js";
 
 export const donationAppointment = asyncHandler(async (req, res, next) => {
   const appointmentId = req.params.appointmentId;

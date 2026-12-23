@@ -20,13 +20,13 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "Cruor — Blood Donation Platform",
+    default: "Cruor",
     template: "%s | Cruor",
   },
   description: "Blood Donation Platform — Every Drop Counts",
   icons: {
-    icon: "/logo.png",
-    apple: "/logo.png",
+    icon: "/logo.svg",
+    apple: "/logo.svg",
   },
 };
 

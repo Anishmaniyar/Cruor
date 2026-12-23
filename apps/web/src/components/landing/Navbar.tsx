@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Droplet, Menu, X } from "lucide-react";
+import Image from "next/image";
+import { Menu, X } from "lucide-react";
 import ThemeToggle from "@/components/shared/ThemeToggle";
 
 const NAV_LINKS = [
@@ -27,8 +28,8 @@ export default function Navbar() {
     <header className="public-header">
       <div className="public-header__inner">
         <Link href="/" className="brand" onClick={() => setMobileOpen(false)}>
-          <span className="brand__mark">
-            <Droplet size={15} />
+          <span className="brand__mark brand__mark--logo">
+            <Image src="/logo.svg" alt="Cruor" width={30} height={30} />
           </span>
           <span className="brand__text">
             <span className="brand__name">Cruor</span>

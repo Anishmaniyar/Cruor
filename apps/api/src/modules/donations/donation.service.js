@@ -258,7 +258,7 @@ export const donationCampaignService = async (
       await IdempotencyRepository.updateIdempotencyKeyRepo(
         tx,
         idempotencyKey,
-        { status: "COMPLETED", result: { id: donation.id, campaignRegistrationId } },
+        { status: "COMPLETED", result: { id: donation.id, campaignRegistrationId: registrationId } },
       );
     }
 

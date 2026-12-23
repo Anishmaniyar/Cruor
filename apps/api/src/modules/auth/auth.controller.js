@@ -1,9 +1,6 @@
-import jwt from "jsonwebtoken";
 import asyncHandler from "../../utils/asyncHandler.js";
 import AppError from "../../utils/appError.js";
 import bcrypt from "bcrypt";
-import * as NotificationService from "../notifications/notification.service.js";
-import { NotificationType } from "../notifications/notification.constants.js";
 import prisma from "../../db.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { logger } from "../../utils/logger.js";

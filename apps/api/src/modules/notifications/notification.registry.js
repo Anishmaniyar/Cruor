@@ -4,7 +4,6 @@ import { campaignTemplates } from "./templates/campaignModule.js";
 import { donationTemplates } from "./templates/donationModule.js";
 import { bloodRequestTemplates } from "./templates/bloodRequestModule.js";
 import { bloodTransferTemplates } from "./templates/bloodTransferModule.js";
-import { channel } from "node:diagnostics_channel";
 import { eligiblityTemplates } from "./templates/eligibleAgain.js";
 
 export const NotificationRegistry = {

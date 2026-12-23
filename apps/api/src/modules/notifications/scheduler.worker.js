@@ -13,50 +13,50 @@ const schedulerWorker = isRedisEnabled
   async (job) => {
     switch (job.name) {
       case "inventoryExpiryJob": {
-        console.log("🩸 Running Inventory Expiry Job...");
+        logger.info({ event: "inventory.expiry_started" }, "RUNNING INVENTORY EXPIRY JOB");
 
         await InventoryService.expireBloodUnitsService();
 
-        console.log("✅ Inventory Expiry Completed");
+        logger.info({ event: "inventory.expiry_completed" }, "INVENTORY EXPIRY COMPLETED");
         break;
       }
 
       case "appointmentReminderJob": {
-        console.log(" Running Appointment Reminder Job... ");
+        logger.info({ event: "appointment.reminder_started" }, "RUNNING APPOINTMENT REMINDER JOB");
 
         await AppointmnetService.sendAppointmentReminderService();
 
-        console.log("Appointment Reminder Sent");
+        logger.info({ event: "appointment.reminder_sent" }, "APPOINTMENT REMINDER SENT");
         break;
       }
 
       case "eligibilityReminderJob": {
-        console.log(" Running eligibility Reminder Job");
+        logger.info({ event: "eligibility.reminder_started" }, "RUNNING ELIGIBILITY REMINDER JOB");
 
         await EligiblityService.sendEligibilityReminderService();
 
-        console.log("Eligiblity Reminder Sent");
+        logger.info({ event: "eligibility.reminder_sent" }, "ELIGIBILITY REMINDER SENT");
         break;
       }
 
       case "campaignReminderJob": {
-        console.log(" Running Campaign Reminder Job...");
+        logger.info({ event: "campaign.reminder_started" }, "RUNNING CAMPAIGN REMINDER JOB");
 
         await CampaignService.registerCampaignReminderJob();
 
-        console.log("Campaign Reminder Sent");
+        logger.info({ event: "campaign.reminder_sent" }, "CAMPAIGN REMINDER SENT");
         break;
       }
 
       case "lowInventoryJob": {
-        console.log(" Running Low Inventory Job...");
+        logger.info({ event: "inventory.low_check_started" }, "RUNNING LOW INVENTORY JOB");
 
         // TODO: Implement low inventory alert
         break;
       }
 
       default:
-        console.log(`Unknown Scheduler Job: ${job.name}`);
+        logger.warn({ event: "scheduler.unknown_job", jobName: job.name }, "UNKNOWN SCHEDULER JOB");
     }
   },
 
@@ -79,7 +79,10 @@ schedulerWorker?.on("completed", (job) => {
 });
 
 schedulerWorker?.on("failed", (job, err) => {
-  console.error(`❌ Job ${job?.id} failed`, err.message);
+  logger.error(
+    { event: "scheduler.job_failed", jobId: job?.id, error: err.message },
+    "SCHEDULER JOB FAILED",
+  );
   logger.error(
     { event: "scheduler_job_failed", error: err.message, jobName: job?.name },
     "SCHEDULER JOB FAILED",

@@ -1,6 +1,4 @@
 import jwt from "jsonwebtoken";
-import AppError from "../../utils/appError.js";
-import asyncHandler from "../../utils/asyncHandler.js";
 import prisma from "../../db.js";
 import { logger } from "../../utils/logger.js";
 

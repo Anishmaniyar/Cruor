@@ -11,7 +11,6 @@
 //   connection: redisConnection,
 // });
 //
-// console.log("📬 Bull MQ - Scheduler Queue initialized");
 
 // REDIS DISABLED - re-enable when Redis is configured
 // No-op stand-in for the BullMQ scheduler queue. jobs/scheduler.js calls

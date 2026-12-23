@@ -22,7 +22,7 @@ import {
 import { recordAppointmentDonation } from "@/services/donation.services";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 import {
   displayStatus,
   formatAppointmentDate,
@@ -73,7 +73,11 @@ export default function AppointmentDetailsPage() {
     getHospitalAppointmentById(appointmentId)
       .then((response) => {
         if (!cancelled) {
-          setAppointment(response.data.appointment);
+          const next = response.data.appointment;
+          setAppointment(next);
+          if (next.user?.bloodGroup) {
+            setDonationBloodGroup(next.user.bloodGroup);
+          }
           setError(null);
         }
       })
@@ -88,12 +92,6 @@ export default function AppointmentDetailsPage() {
       cancelled = true;
     };
   }, [appointmentId]);
-
-  useEffect(() => {
-    if (appointment?.user?.bloodGroup) {
-      setDonationBloodGroup(appointment.user.bloodGroup);
-    }
-  }, [appointment?.user?.bloodGroup]);
 
   const handleRecordDonation = () => {
     setShowDonationForm(true);

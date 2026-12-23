@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUp, Droplet } from "lucide-react";
+import Image from "next/image";
+import { ArrowUp } from "lucide-react";
 
 const platformLinks = [
   { label: "Dashboard", href: "/dashboard" },
@@ -30,8 +31,8 @@ export default function Footer() {
       <div className="site-footer__inner">
         <div className="site-footer__brand">
           <Link href="/" className="brand">
-            <span className="brand__mark">
-              <Droplet size={15} />
+            <span className="brand__mark brand__mark--logo">
+              <Image src="/logo.svg" alt="Cruor" width={30} height={30} />
             </span>
             <span className="brand__name">Cruor</span>
           </Link>
@@ -96,9 +97,11 @@ export default function Footer() {
             Back to top <ArrowUp size={12} />
           </a>
         </div>
-        <div className="watermark" aria-hidden="true">
-          cruor
-        </div>
+        <pre className="watermark watermark--ascii" aria-hidden="true">{`  ____ ____ _   _  ___  ____  
+ / ___|  _ \\ | | | |/ _ \\ |  _ \\ 
+| |   | |_) || | | | | | || |_) |
+| |___|  _ < | |_| | |_| ||  _ < 
+ \\____|_| \\_\\ \\___/ \\___/ |_| \\_\\`}</pre>
       </div>
     </footer>
   );

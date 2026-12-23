@@ -1,5 +1,3 @@
-import * as NotificationService from "../notifications/notification.service.js";
-import { NotificationType } from "../notifications/notification.constants.js";
 import prisma from "../../db.js";
 import * as AuthRepository from "./auth.repository.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
@@ -10,7 +8,6 @@ import {
   hashRefreshToken,
 } from "./auth.utils.js";
 import AppError from "../../utils/appError.js";
-import bcrypt from "bcrypt";
 import { logger } from "../../utils/logger.js";
 
 export const refreshAccessToken = async (req, res, next) => {

@@ -70,13 +70,13 @@ const paths = {
   "/api/v1/campaigns/my-registration": { get: { tags: ["Campaigns"], summary: "My campaign registration", security: [{ cookieAuth: [] }], responses: { 200: { description: "Registration" }, ...errorResponses } } },
   "/api/v1/campaigns/hospital": { get: { tags: ["Campaigns"], summary: "Hospital campaigns", security: [{ cookieAuth: [] }], responses: { 200: { description: "Campaign list" }, ...errorResponses } } },
   "/api/v1/campaigns/hospital/{id}": { get: { tags: ["Campaigns"], summary: "Hospital campaign by id", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 200: { description: "Campaign" }, ...errorResponses } } },
-  "/api/v1/campaigns/{id}": { get: { tags: ["Campaigns"], summary: "Campaign by id", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 200: { description: "Campaign" }, ...errorResponses } } },
+  "/api/v1/campaigns/{id}": {
+    get: { tags: ["Campaigns"], summary: "Campaign by id", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 200: { description: "Campaign" }, ...errorResponses } },
+    patch: { tags: ["Campaigns"], summary: "Update campaign", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: { required: true, content: json({ $ref: "#/components/schemas/Campaign" }) }, responses: { 200: { description: "Updated" }, ...errorResponses } },
+  },
   "/api/v1/campaigns/{id}/register": { post: { tags: ["Campaigns"], summary: "Register for campaign", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 200: { description: "Registered" }, ...errorResponses } } },
   "/api/v1/campaigns/{id}/cancel-registration": { patch: { tags: ["Campaigns"], summary: "Cancel campaign registration", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 200: { description: "Cancelled" }, ...errorResponses } } },
   "/api/v1/campaigns/{id}/registrations": { get: { tags: ["Campaigns"], summary: "Campaign registrations", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 200: { description: "Registrations" }, ...errorResponses } } },
-  "/api/v1/campaigns/{id}": {
-    patch: { tags: ["Campaigns"], summary: "Update campaign", security: [{ cookieAuth: [] }], parameters: [{ name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } }], requestBody: { required: true, content: json({ $ref: "#/components/schemas/Campaign" }) }, responses: { 200: { description: "Updated" }, ...errorResponses } },
-  },
 
   "/api/v1/donations/appointments/{appointmentId}": { post: { tags: ["Donations"], summary: "Record appointment donation", security: [{ cookieAuth: [] }], parameters: [{ name: "appointmentId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 201: { description: "Donation recorded" }, ...errorResponses } } },
   "/api/v1/donations/campaigns/{registrationId}": { post: { tags: ["Donations"], summary: "Record campaign donation", security: [{ cookieAuth: [] }], parameters: [{ name: "registrationId", in: "path", required: true, schema: { type: "string", format: "uuid" } }], responses: { 201: { description: "Donation recorded" }, ...errorResponses } } },
@@ -159,7 +159,7 @@ export const openapiSpec = {
     description: "API documentation for the Cruor blood donation platform.",
   },
   servers: [
-    { url: "http://localhost:3000", description: "Local development" },
+    { url: "http://localhost:4000", description: "Local development" },
     { url: "https://api.cruor.example.com", description: "Production" },
   ],
   components: {

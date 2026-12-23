@@ -1,0 +1,18 @@
+services:
+  loki:
+    image: grafana/loki:2.9.7
+    container_name: cruor-loki
+    command:
+      - -config.file=/etc/loki/loki-config.yml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./loki-config.yml:/etc/loki/loki-config.yml:ro
+      - loki_data:/loki
+    networks:
+      - cruor
+    restart: unless-stopped
+
+volumes:
+  loki_data:
+    name: cruor_loki_data

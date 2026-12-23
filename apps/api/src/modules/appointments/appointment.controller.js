@@ -1,4 +1,3 @@
-import AppError from "../../utils/appError.js";
 import asyncHandler from "../../utils/asyncHandler.js";
 import { logger } from "../../utils/logger.js";
 import * as appointmentService from "./appointment.service.js";

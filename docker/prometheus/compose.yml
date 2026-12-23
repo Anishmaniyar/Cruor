@@ -8,6 +8,8 @@ services:
       - "--storage.tsdb.path=/prometheus"
     ports:
       - "9090:9090"
+    networks:
+      - cruor
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus_data:/prometheus

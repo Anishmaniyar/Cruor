@@ -1,7 +1,6 @@
 import * as BloodRequestRepository from "./bloodTransfer.repository.js";
 import * as RequestRepository from "../blood-request/bloodRequest.repository.js";
 import * as BloodTransferRepository from "./bloodTransfer.repository.js";
-import * as InventoryRepository from "../blood-units/inventory.repository.js";
 import prisma from "../../db.js";
 import allowedTransitions from "./bloodTransfer.transitions.js";
 import * as NotificationService from "../notifications/notification.service.js";
@@ -9,11 +8,6 @@ import { NotificationType } from "../notifications/notification.constants.js";
 
 import AppError from "../../utils/appError.js";
 
-// Start of today (local time). Units that expire before this date cannot be used.
-const startOfToday = () => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-};
 
 export const createBloodTransferService = async (
   senderHospitalId,

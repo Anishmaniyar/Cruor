@@ -79,7 +79,7 @@ export default function ProfileOverview() {
       <div className="profile-card__hero">
         <div className="profile-card__avatar">
           <Image
-            src="/logo1.png"
+            src="/logo.svg"
             alt="Profile"
             width={96}
             height={96}

@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle,
   ArrowRight,
   CalendarCheck,
   CalendarDays,
@@ -47,6 +46,31 @@ interface PendingRequest {
   status: string;
 }
 
+interface DashboardAppointment {
+  id: string;
+  appointmentDate: string;
+  appointmentTime: string;
+  status: string;
+  user?: { name?: string; bloodGroup?: string };
+}
+
+interface DashboardCampaign {
+  id: string;
+  campName: string;
+  campaignDate: string;
+  address?: string;
+  hospital?: { address?: string };
+  _count?: { campaignRegistrations?: number };
+}
+
+interface DashboardRequest {
+  id: string;
+  bloodGroup: string;
+  priority: string;
+  status: string;
+  requestingHospital?: { name?: string };
+}
+
 function priorityTag(priority: string) {
   if (priority === "High" || priority === "HIGH") return "dash-tag dash-tag--warning";
   if (priority === "Medium" || priority === "MEDIUM") return "dash-tag dash-tag--accent";
@@ -86,7 +110,7 @@ export default function HospitalDashboardPage() {
 
         setDashboard(dash);
 
-        const appts = (apptsRes.data ?? []) as any[];
+        const appts = (apptsRes.data ?? []) as DashboardAppointment[];
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const todayList = appts
@@ -105,7 +129,8 @@ export default function HospitalDashboardPage() {
           }));
         setTodayAppointments(todayList);
 
-        const camps = (campsRes.data?.allCampaigns ?? campsRes.data ?? []) as any[];
+        const camps = (campsRes.data?.allCampaigns ??
+          campsRes.data ?? []) as DashboardCampaign[];
         setActiveCampaigns(
           (Array.isArray(camps) ? camps : []).slice(0, 3).map((c) => ({
             id: c.id,
@@ -116,7 +141,7 @@ export default function HospitalDashboardPage() {
           })),
         );
 
-        const reqs = (reqsRes.data ?? []) as any[];
+        const reqs = (reqsRes.data ?? []) as DashboardRequest[];
         setPendingRequests(
           (Array.isArray(reqs) ? reqs : []).slice(0, 4).map((r) => ({
             id: r.id,

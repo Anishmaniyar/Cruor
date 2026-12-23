@@ -7,10 +7,13 @@ services:
       - ../../apps/api/.env
     ports:
       - "3001:3000"
+    networks:
+      - cruor
     depends_on:
       - prometheus
     volumes:
       - grafana_data:/var/lib/grafana
+      - ./provisioning/datasources/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
 
 volumes:
   grafana_data:

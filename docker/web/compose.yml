@@ -9,6 +9,8 @@ services:
       - ../../apps/web/.env
     ports:
       - "3002:3000"
+    networks:
+      - cruor
     depends_on:
       - api
     volumes:

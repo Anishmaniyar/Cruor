@@ -2,10 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Droplet,
-  Hospital,
   Menu,
   X,
   LogOut,
@@ -52,8 +51,8 @@ export default function DashboardRail({
   const renderContent = (mobile = false) => (
     <div className={`app-rail__inner ${mobile ? "app-rail__inner--mobile" : ""}`}>
       <Link href={homeHref} className="app-rail__brand" onClick={() => setMobileOpen(false)}>
-        <span className="app-rail__mark">
-          {variant === "hospital" ? <Hospital size={20} /> : <Droplet size={20} />}
+        <span className="app-rail__mark app-rail__mark--logo">
+          <Image src="/logo.svg" alt="Cruor" width={44} height={44} />
         </span>
         <span className="app-rail__brand-copy">
           <span className="app-rail__brand-name">Cruor</span>

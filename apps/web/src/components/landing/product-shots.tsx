@@ -1,5 +1,5 @@
+import Image from "next/image";
 import {
-  Droplet,
   LayoutDashboard,
   CalendarDays,
   Megaphone,
@@ -79,8 +79,8 @@ function ShotSidebar({
   return (
     <aside className="shot-sidebar">
       <div className="shot-brand" title="Cruor">
-        <span className="shot-brand__mark">
-          <Droplet size={15} />
+        <span className="shot-brand__mark shot-brand__mark--logo">
+          <Image src="/logo.svg" alt="Cruor" width={32} height={32} />
         </span>
       </div>
       <div className="shot-nav">

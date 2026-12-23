@@ -4,6 +4,7 @@ import { logger } from "../utils/logger.js";
 export function requestLogger(req, res, next) {
   const start = Date.now();
   const requestId = randomUUID();
+  req.requestId = requestId;
   res.locals.requestId = requestId;
   res.setHeader("X-Request-ID", requestId);
 

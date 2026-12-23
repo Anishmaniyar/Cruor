@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Cruor logo">
+  <rect width="64" height="64" fill="#000000" />
+  <g transform="translate(32 32) rotate(45)">
+    <rect x="-15" y="-15" width="30" height="30" rx="6" fill="none" stroke="#f5f3ec" stroke-width="2.5" />
+  </g>
+  <circle cx="32" cy="32" r="4.25" fill="#f5f3ec" />
+</svg>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { ReactNode } from "react";
 import { Building2, Droplet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -105,8 +106,8 @@ export default function AuthShell({ variant, mode, children }: AuthShellProps) {
 
         <div className="auth-art__top">
           <Link href="/" className="auth-brand">
-            <span className="auth-brand__mark">
-              <Droplet size={15} />
+            <span className="auth-brand__mark auth-brand__mark--logo">
+              <Image src="/logo.svg" alt="Cruor" width={30} height={30} />
             </span>
             <span className="auth-brand__name">Cruor</span>
           </Link>

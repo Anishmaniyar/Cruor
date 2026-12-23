@@ -8,6 +8,14 @@ import {
 } from "./eligibility.repository.js";
 import { evaluateScreeningRules } from "./eligibility.rules.js";
 import * as NotificationService from "../notifications/notification.service.js";
+import { NotificationType } from "../notifications/notification.constants.js";
+
+const DONATION_INTERVALS = {
+  WHOLE_BLOOD: 90,
+  PLASMA: 28,
+  PLATELETS: 14,
+  DOUBLE_RED_CELLS: 112,
+};
 
 export const checkEligibilityService = async (userId) => {
   const userData = await getUserData(userId);
@@ -26,16 +34,9 @@ export const checkEligibilityService = async (userId) => {
     };
   }
 
-  const donationIntervals = {
-    WHOLE_BLOOD: 90,
-    PLASMA: 28,
-    PLATELETS: 14,
-    DOUBLE_RED_CELLS: 112,
-  };
-
   const componentType = donationData.bloodUnits[0]?.componentType;
 
-  const interval = donationIntervals[componentType] ?? 90;
+  const interval = DONATION_INTERVALS[componentType] ?? 90;
 
   const lastDonationDate = new Date(donationData.donationDate);
 
@@ -81,8 +82,7 @@ export const submitScreeningService = async (userId, screeningData) => {
 };
 
 export const sendEligibilityReminderService = async () => {
-  const donations =
-    await EligibilityRepository.findUsersWithLatestDonationRepository();
+  const donations = await findUsersWithLatestDonationRepository();
 
   const processedUsers = new Set();
 

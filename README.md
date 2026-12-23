@@ -1,49 +1,61 @@
 # Cruor
 
-Blood donation and hospital coordination API: donors, appointments, campaigns, donations, blood-unit inventory, and inter-hospital requests.
+Cruor is a blood donation and hospital coordination platform. It connects donors and hospitals for appointments, campaigns, donation records, blood inventory, and inter-hospital blood requests and transfers.
 
-> **V1 — functional modular monolith, not production-hardened.** Full scope and trade-offs live in [`docs/version-1`](docs/version-1/what-we-built.md).
+## What it does
 
-## Stack
+- Donors register, update their profile, check eligibility, book appointments, join campaigns, and view donation history.
+- Hospitals manage appointments, campaigns, blood inventory, blood requests, offers, and transfers.
+- A completed donation creates blood units and updates hospital inventory.
+- A blood request can receive offers from other hospitals and end in a completed transfer.
 
-Node 20 · Express 5 · PostgreSQL 15 · Prisma 7 · Redis/BullMQ · Prometheus · Grafana
+## Tech stack
 
-## Run locally
+- Backend: Node 22, Express 5, PostgreSQL, Prisma 7, Redis and BullMQ, Pino, Prometheus.
+- Frontend: Next.js, React, TypeScript.
+- Infrastructure: Docker Compose, GitHub Actions, Render, Vercel, Neon.
+
+## Quick start
 
 ```bash
 npm install --prefix apps/api
-# configure apps/api/.env (DATABASE_URL, DIRECT_URL, POSTGRES_PASSWORD,
-# ACCESS_TOKEN_SECRET, REFRESH_TOKEN_SECRET)
+npm install --prefix apps/web
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+npm run docker:up
 npm run api:dev
 ```
 
-Full stack from the repo root:
+Open the API at `http://localhost:4000/api/v1/health` and the frontend at `http://localhost:3002`.
 
-```bash
-npm run docker:up       # API + Postgres + Redis + Prometheus + Grafana
-npm run docker:logs
-npm run docker:down
-```
+## Project structure
 
-All commands are defined in the root [`package.json`](package.json); each container has its own file under [`docker/`](docker/).
+- `apps/api`: backend API, Prisma schema, migrations, and tests.
+- `apps/web`: Next.js frontend.
+- `docker`: per-service Compose files.
+- `docs`: technical, version, and operations documentation.
+- `test`: unit, integration, end-to-end, and load tests.
 
-## Layout
+## Documentation
 
-- `apps/api` — backend (route → controller → service → repository)
-- `apps/web` — frontend
-- `docker/` — per-service compose files, combined by the root `docker-compose.yml`
-- `test/` — unit, integration, and load-testing suites
-- `docs/version-1` — shipped scope and engineering decisions; `docs/version-2` — next version (empty)
+- [Documentation index](docs/README.md)
+- [Technical documentation](docs/architecture/TECHNICAL.md)
+- [Version 1](docs/version-1/README.md)
+- [Version 2](docs/version-2/README.md)
+- [Deployment](docs/operations/DEPLOYMENT.md)
+- [CI/CD](docs/operations/CI_CD.md)
+- [Database migrations](docs/operations/DATABASE_MIGRATIONS.md)
+- [Recovery](docs/operations/RECOVERY.md)
+- [Operational runbook](docs/operations/RUNBOOK.md)
 
 ## Tests
 
-`npm test`, `npm run test:unit`, `npm run test:integration` delegate to Vitest in `apps/api`. Load tests run from `test/load-testing`.
+```bash
+npm test
+npm run test:integration
+npm run test:e2e
+```
 
-## Docs
+## Deployment
 
-- [What we built in V1](docs/version-1/what-we-built.md)
-- [Engineering decisions](docs/version-1/engineering-decisions.md)
-
-## Known gaps
-
-Docker build still needs its Prisma step fixed; notification providers, scheduled jobs, and load tests are stubs. See the V1 docs for the full list.
+Backend deploys to Render. Frontend deploys to Vercel. Database runs on Neon. CI and production deployment workflows are in `.github/workflows`.

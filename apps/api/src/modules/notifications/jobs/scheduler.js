@@ -25,7 +25,6 @@ const registerSchedulerJobs = async () => {
   // REDIS DISABLED - re-enable when Redis is configured
   // Log commented out: with Redis off nothing is actually registered, so this
   // message would be misleading. Restore it together with the queue above.
-  // console.log("📅 Inventory Expiry Job registered.");
 
   await schedulerQueue.updateJobProgress(
     "appointmentReminderScheduler",
@@ -60,7 +59,6 @@ const registerSchedulerJobs = async () => {
   );
 
   // REDIS DISABLED - re-enable when Redis is configured
-  // console.log("📅 Scheduler Job registered successfully.");
 };
 
 registerSchedulerJobs().catch((err) => {

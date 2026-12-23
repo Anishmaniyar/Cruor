@@ -13,13 +13,6 @@ if (!API_URL) {
   // becomes the literal string "undefined/api/v1", every request 404s against the
   // frontend's own domain, and NOTHING shows up in the backend logs because the
   // request never reaches the API.
-  console.error(
-    "[api] NEXT_PUBLIC_API_URL is not set — all API requests will fail. " +
-      "Set it in apps/web/.env.local for local development, and in Vercel " +
-      "(Project → Settings → Environment Variables) for Production, Preview and " +
-      "Development, then redeploy. Expected value: http://localhost:8000 locally, " +
-      "https://<your-backend-host> in production — no trailing slash, no /api/v1.",
-  );
 }
 
 const api = axios.create({
@@ -47,25 +40,13 @@ api.interceptors.response.use(
       _retry?: boolean;
     };
 
-    const method = originalRequest?.method?.toUpperCase() ?? "REQUEST";
-    const url = `${originalRequest?.baseURL ?? ""}${originalRequest?.url ?? ""}`;
-
     if (!error.response) {
       // The request never produced a response. The usual causes are a wrong or
       // missing NEXT_PUBLIC_API_URL, the backend being down, or the browser
       // blocking the call on CORS. The backend logs cannot show any of these
       // because the request either went elsewhere or was stopped in the browser,
       // so it is surfaced loudly here instead.
-      console.error(
-        `[api] ${method} ${url} received no response (${error.message}). ` +
-          "Check NEXT_PUBLIC_API_URL, that the backend is running, and the " +
-          "browser's Network tab for a CORS or blocked-request error.",
-      );
     } else {
-      console.error(
-        `[api] ${method} ${url} failed with ${error.response.status}: ` +
-          `${(error.response.data as { message?: string })?.message ?? "no message"}`,
-      );
     }
 
     if (error.response?.status === 401 && !originalRequest._retry) {
@@ -87,12 +68,6 @@ api.interceptors.response.use(
       } catch (refreshError) {
         // This redirect is why a failed action can look like "it just sent me to
         // the login page". Log it so the reason is visible in the browser console.
-        console.error(
-          "[api] Token refresh failed — redirecting to login. The session " +
-            "expired, or the refresh cookie was not sent (check the Network tab " +
-            "for the /auth/refresh request).",
-          refreshError,
-        );
         window.location.href = window.location.pathname.startsWith("/hospital")
           ? "/hospital/login"
           : "/login";

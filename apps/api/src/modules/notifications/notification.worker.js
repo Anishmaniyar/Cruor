@@ -1,15 +1,12 @@
 import { Worker } from "bullmq";
 import { isRedisEnabled, redisConnection } from "../../config/redis.js";
-import * as NotificationService from "./notification.service.js";
 import * as AppointmentService from "../appointments/appointment.service.js";
 import * as InventoryService from "../blood-units/inventory.service.js";
 import * as EligibilityService from "../eligibility/eligibility.service.js";
-import { NotificationType } from "./notification.constants.js";
 import * as NotificationRepository from "./notification.repository.js";
-import AppError from "../../utils/appError.js";
 import { logger } from "../../utils/logger.js";
 
-const sendEmail = async (recipient, title, message) => {
+const sendEmail = async (recipient, notification) => {
   logger.debug(
     { event: "notification.channel_attempt", channel: "email" },
     "NOTIFICATION CHANNEL ATTEMPT",
@@ -22,7 +19,7 @@ const sendEmail = async (recipient, title, message) => {
   );
 };
 
-const sendPushNotification = async (recipient, title, message) => {
+const sendPushNotification = async (_recipient, _title, _message) => {
   logger.debug(
     { event: "notification.channel_attempt", channel: "push" },
     "NOTIFICATION CHANNEL ATTEMPT",
@@ -30,7 +27,7 @@ const sendPushNotification = async (recipient, title, message) => {
   // TODO: Integrate with push notification service (FCM, etc.)
 };
 
-const sendSMS = async (recipient, message) => {
+const sendSMS = async (_recipient, _message) => {
   logger.debug(
     { event: "notification.channel_attempt", channel: "sms" },
     "NOTIFICATION CHANNEL ATTEMPT",
@@ -47,14 +44,17 @@ const notificationWorker = isRedisEnabled
       case "sendNotificationJob": {
         const { notification, recipient } = job.data;
 
-        console.log(`📥 Processing Notification ${notification.id}`);
+        logger.info(
+          { event: "notification.processing", notificationId: notification.id },
+          "PROCESSING NOTIFICATION",
+        );
 
         const title = notification.title;
         const message = notification.message;
 
         // Send via all channels in parallel
         await Promise.all([
-          sendEmail(recipient, title, message),
+          sendEmail(recipient, notification),
           sendPushNotification(recipient, title, message),
           sendSMS(recipient, message),
         ]);
@@ -69,36 +69,36 @@ const notificationWorker = isRedisEnabled
       }
 
       case "expiryBloodUnitJob": {
-        console.log("🩸 Running Inventory Expiry Job...");
+        logger.info({ event: "inventory.expiry_started" }, "RUNNING INVENTORY EXPIRY JOB");
         await InventoryService.expireBloodUnitsService();
-        console.log("✅ Inventory Expiry Completed");
+        logger.info({ event: "inventory.expiry_completed" }, "INVENTORY EXPIRY COMPLETED");
         break;
       }
 
       case "appointmentReminderJob": {
-        console.log(" Running Appointment Reminder Job... ");
+        logger.info({ event: "appointment.reminder_started" }, "RUNNING APPOINTMENT REMINDER JOB");
         await AppointmentService.sendAppointmentReminderService();
-        console.log("Appointment Reminder Sent");
+        logger.info({ event: "appointment.reminder_sent" }, "APPOINTMENT REMINDER SENT");
         break;
       }
 
       case "eligibilityReminderJob": {
-        console.log(" Running eligibility Reminder Job");
+        logger.info({ event: "eligibility.reminder_started" }, "RUNNING ELIGIBILITY REMINDER JOB");
 
         await EligibilityService.sendEligibilityReminderService();
 
-        console.log("Eligiblity Reminder Sent");
+        logger.info({ event: "eligibility.reminder_sent" }, "ELIGIBILITY REMINDER SENT");
         break;
       }
 
       case "campaignReminderJob": {
-        console.log(" Running Campaign Reminder Job...");
+        logger.info({ event: "campaign.reminder_started" }, "RUNNING CAMPAIGN REMINDER JOB");
         // TODO: Implement campaign reminder logic
         break;
       }
 
       default:
-        console.log(`Unknown Job: ${job.name}`);
+        logger.warn({ event: "notification.unknown_job", jobName: job.name }, "UNKNOWN NOTIFICATION JOB");
     }
   },
 
@@ -121,12 +121,15 @@ notificationWorker?.on("completed", (job) => {
 });
 
 notificationWorker?.on("failed", async (job, err) => {
-  console.error(`❌ Job ${job?.id} failed`, err.message);
+  logger.error(
+    { event: "notification.job_failed", jobId: job?.id, error: err.message },
+    "NOTIFICATION JOB FAILED",
+  );
 
   // Track failed job in database
   if (job) {
     try {
-      const { name, data } = job;
+      const { data } = job;
       const { notificationId } = data || {};
 
       // Store failure in notifications table for inspection

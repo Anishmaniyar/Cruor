@@ -64,6 +64,13 @@
   border-radius: 14px;
   background: var(--ink);
   color: var(--ground);
+  overflow: hidden;
+}
+.app-rail__mark--logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .app-rail__brand-copy {

@@ -1,4 +1,3 @@
-import asyncHandler from "../../utils/asyncHandler.js";
 import { NotificationRegistry } from "./notification.registry.js";
 import * as NotificationRepository from "./notification.repository.js";
 import { notificationQueue } from "./notification.queue.js";

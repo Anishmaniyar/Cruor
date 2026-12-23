@@ -159,10 +159,7 @@ export const cancelRegistration = asyncHandler(async (req, res) => {
 
   const userId = req.user.id;
 
-  const cancelRegistration = await campaignService.cancelRegistrationService(
-    userId,
-    campaignId,
-  );
+  await campaignService.cancelRegistrationService(userId, campaignId);
 
   logger.info(
     {

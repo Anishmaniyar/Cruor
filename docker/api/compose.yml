@@ -3,14 +3,26 @@ services:
     build:
       context: ../../apps/api
       dockerfile: Dockerfile
+      target: development
     container_name: cruor-api
     restart: unless-stopped
     env_file:
       - ../../apps/api/.env
     environment:
+      # Local development uses the compose services, not the deployed Neon DB.
+      NODE_ENV: development
+      PORT: "4000"
+      DATABASE_URL: postgresql://cruor:testpass123@db:5432/cruor
+      DIRECT_URL: postgresql://cruor:testpass123@db:5432/cruor
+      DATABASE_ADAPTER: pg
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://localhost:3000,http://localhost:3002
+      REDIS_ENABLED: "true"
       REDIS_HOST: redis
     ports:
-      - "3000:3000"
+      - "4000:4000"
+    networks:
+      - cruor
     depends_on:
       db:
         condition: service_healthy
