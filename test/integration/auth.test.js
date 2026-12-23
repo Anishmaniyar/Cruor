@@ -249,6 +249,7 @@ describe("Authentication (integration)", () => {
       const logoutRes = await request(app)
         .post("/api/v1/auth/logout")
         .set("Cookie", [firstRefresh])
+        .set("Origin", "http://localhost:3000")
         .expect(200);
 
       expect(logoutRes.headers["set-cookie"]).toBeDefined();
@@ -256,11 +257,13 @@ describe("Authentication (integration)", () => {
       await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [firstRefresh])
+        .set("Origin", "http://localhost:3000")
         .expect(401);
 
       await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [secondRefresh])
+        .set("Origin", "http://localhost:3000")
         .expect(401);
     });
 
@@ -282,11 +285,13 @@ describe("Authentication (integration)", () => {
       await request(app)
         .post("/api/v1/auth/hospital-logout")
         .set("Cookie", [refreshCookie])
+        .set("Origin", "http://localhost:3000")
         .expect(200);
 
       await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [refreshCookie])
+        .set("Origin", "http://localhost:3000")
         .expect(401);
     });
   });
@@ -311,6 +316,7 @@ describe("Authentication (integration)", () => {
       const res = await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [originalRefresh])
+        .set("Origin", "http://localhost:3000")
         .expect(200);
 
       expect(res.body.status).toBe("success");
@@ -329,11 +335,13 @@ describe("Authentication (integration)", () => {
       await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [originalRefresh])
+        .set("Origin", "http://localhost:3000")
         .expect(401);
 
       await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [rotatedRefresh])
+        .set("Origin", "http://localhost:3000")
         .expect(401);
     });
 
@@ -355,6 +363,7 @@ describe("Authentication (integration)", () => {
         const res = await request(app)
           .post("/api/v1/auth/refresh")
           .set("Cookie", [refreshCookie])
+          .set("Origin", "http://localhost:3000")
           .expect(200);
 
         expect(res.body.data.accessToken).toBeDefined();
@@ -391,6 +400,7 @@ describe("Authentication (integration)", () => {
       await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [refreshCookie])
+        .set("Origin", "http://localhost:3000")
         .expect(401);
     });
 
@@ -412,6 +422,7 @@ describe("Authentication (integration)", () => {
       const res = await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [originalRefresh])
+        .set("Origin", "http://localhost:3000")
         .expect(200);
 
       const profile = await request(app)
@@ -445,6 +456,7 @@ describe("Authentication (integration)", () => {
       await request(app)
         .post("/api/v1/auth/refresh")
         .set("Cookie", [refreshCookie])
+        .set("Origin", "http://localhost:3000")
         .expect(401);
     });
   });

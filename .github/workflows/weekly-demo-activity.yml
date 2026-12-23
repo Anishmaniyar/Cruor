@@ -1,0 +1,61 @@
+name: Weekly Demo Activity
+
+on:
+  schedule:
+    # Runs every Monday at 02:00 UTC (07:30 IST)
+    - cron: "0 2 * * 1"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force run even if recent activity exists"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weekly-demo-activity
+  cancel-in-progress: false
+
+jobs:
+  weekly-demo-activity:
+    name: Generate Weekly Demo Activity
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DEMO_DIRECT_URL }}
+      DATABASE_ADAPTER: "pg"
+      NODE_ENV: "production"
+      WEEKLY_DEMO_ALLOWED: "true"
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install API dependencies
+        run: npm ci
+        working-directory: apps/api
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+        working-directory: apps/api
+
+      - name: Run weekly demo activity generator
+        run: node scripts/weekly-demo-activity.js
+        working-directory: apps/api
+
+      - name: Report failure
+        if: failure()
+        run: |
+          echo "Weekly demo activity failed. Check the logs above." >> "$GITHUB_STEP_SUMMARY"

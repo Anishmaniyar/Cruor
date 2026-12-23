@@ -1,6 +1,18 @@
 import bcrypt from "bcrypt";
 import prisma from "../src/db.js";
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Production opt-in protection
+// ─────────────────────────────────────────────────────────────────────────────
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.SEED_ALLOWED !== "true"
+) {
+  throw new Error(
+    "Production seeding is blocked. Set SEED_ALLOWED=true to allow seeding the production database.",
+  );
+}
+
 const DONOR_PASSWORD = "Donor@1234";
 const HOSPITAL_PASSWORD = "Hospital@1234";
 
@@ -26,6 +38,10 @@ function isoDateTime(offsetDays, hours = 10, minutes = 0) {
 
 const donorHash = await bcrypt.hash(DONOR_PASSWORD, 10);
 const hospitalHash = await bcrypt.hash(HOSPITAL_PASSWORD, 10);
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper upsert functions (idempotent)
+// ─────────────────────────────────────────────────────────────────────────────
 
 async function upsertUser(data) {
   return prisma.user.upsert({
@@ -224,853 +240,444 @@ function upsertTransferUnit(transferId, bloodUnitId) {
   });
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Main seed
+// ─────────────────────────────────────────────────────────────────────────────
+
 async function main() {
-  const [ananya, ravi, priya, amit, sneha, vikram, meera, kavita, rahul] =
-    await Promise.all([
-      upsertUser({
-        id: "seed-user-ananya",
-        name: "Ananya Sharma",
-        email: "ananya.sharma@cruor.app",
-        phoneNo: "+919876543210",
-        dateOfBirth: new Date("1996-04-12T00:00:00.000Z"),
-        gender: "female",
-        bloodGroup: "O+",
-        address: "Flat 302, Lotus Residency, Kothrud, Pune 411038",
-      }),
-      upsertUser({
-        id: "seed-user-ravi",
-        name: "Ravi Sharma",
-        email: "ravi.sharma@cruor.app",
-        phoneNo: "+919988766554",
-        dateOfBirth: new Date("1992-08-21T00:00:00.000Z"),
-        gender: "male",
-        bloodGroup: "O+",
-        address: "Kothrud, Pune 411038",
-      }),
-      upsertUser({
-        id: "seed-user-priya",
-        name: "Priya Patel",
-        email: "priya.patel@cruor.app",
-        phoneNo: "+919811122334",
-        dateOfBirth: new Date("1995-02-17T00:00:00.000Z"),
-        gender: "female",
-        bloodGroup: "A+",
-        address: "Deccan, Pune 411004",
-      }),
-      upsertUser({
-        id: "seed-user-amit",
-        name: "Amit Singh",
-        email: "amit.singh@cruor.app",
-        phoneNo: "+919899988776",
-        dateOfBirth: new Date("1989-11-03T00:00:00.000Z"),
-        gender: "male",
-        bloodGroup: "B+",
-        address: "Hadapsar, Pune 411028",
-      }),
-      upsertUser({
-        id: "seed-user-sneha",
-        name: "Sneha Reddy",
-        email: "sneha.reddy@cruor.app",
-        phoneNo: "+919765432109",
-        dateOfBirth: new Date("1998-06-25T00:00:00.000Z"),
-        gender: "female",
-        bloodGroup: "AB+",
-        address: "Baner, Pune 411045",
-      }),
-      upsertUser({
-        id: "seed-user-vikram",
-        name: "Vikram Joshi",
-        email: "vikram.joshi@cruor.app",
-        phoneNo: "+919812345678",
-        dateOfBirth: new Date("1991-01-14T00:00:00.000Z"),
-        gender: "male",
-        bloodGroup: "O-",
-        address: "Aundh, Pune 411007",
-      }),
-      upsertUser({
-        id: "seed-user-meera",
-        name: "Meera Nair",
-        email: "meera.nair@cruor.app",
-        phoneNo: "+919876501234",
-        dateOfBirth: new Date("1994-09-09T00:00:00.000Z"),
-        gender: "female",
-        bloodGroup: "B-",
-        address: "Wakad, Pune 411057",
-      }),
-      upsertUser({
-        id: "seed-user-kavita",
-        name: "Kavita Desai",
-        email: "kavita.desai@cruor.app",
-        phoneNo: "+919800011223",
-        dateOfBirth: new Date("1993-03-18T00:00:00.000Z"),
-        gender: "female",
-        bloodGroup: "AB-",
-        address: "Kharadi, Pune 411014",
-      }),
-      upsertUser({
-        id: "seed-user-rahul",
-        name: "Rahul Verma",
-        email: "rahul.verma@cruor.app",
-        phoneNo: "+919820112233",
-        dateOfBirth: new Date("1990-12-05T00:00:00.000Z"),
-        gender: "male",
-        bloodGroup: "A-",
-        address: "Pimpri, Pune 411018",
-      }),
-    ]);
-
-  const [cityCare, sunrise, greenValley] = await Promise.all([
-    upsertHospital({
-      id: "seed-hospital-citycare",
-      name: "City Care Hospital",
-      email: "admin@citycarehospital.org",
-      phoneNo: "+912040001200",
-      address: "12 MG Road, Pune, Maharashtra 411001",
-      registrationId: "HOSP-PUNE-2026-001",
-    }),
-    upsertHospital({
-      id: "seed-hospital-sunrise",
-      name: "Sunrise Multispeciality Hospital",
-      email: "coordinator@sunrisehospital.org",
-      phoneNo: "+912041002200",
-      address: "45 FC Road, Pune, Maharashtra 411004",
-      registrationId: "HOSP-PUNE-2026-002",
-    }),
-    upsertHospital({
-      id: "seed-hospital-greenvalley",
-      name: "Green Valley Medical Center",
-      email: "care@greenvalleymed.org",
-      phoneNo: "+912042003300",
-      address: "88 Baner Road, Pune, Maharashtra 411045",
-      registrationId: "HOSP-PUNE-2026-003",
-    }),
-  ]);
-
-  const appointments = [
-    {
-      id: "seed-appt-ananya-upcoming",
-      user: ananya.id,
-      hospital: cityCare.id,
-      date: dateOnly(3),
-      time: timeOnly(10, 30),
-      status: "CONFIRMED",
-    },
-    {
-      id: "seed-appt-ananya-completed",
-      user: ananya.id,
-      hospital: cityCare.id,
-      date: dateOnly(-42),
-      time: timeOnly(10, 30),
-      status: "COMPLETED",
-    },
-    {
-      id: "seed-appt-ananya-cancelled",
-      user: ananya.id,
-      hospital: greenValley.id,
-      date: dateOnly(-75),
-      time: timeOnly(14, 0),
-      status: "CANCELLED",
-    },
-    {
-      id: "seed-appt-ravi-today",
-      user: ravi.id,
-      hospital: cityCare.id,
-      date: dateOnly(0),
-      time: timeOnly(9, 0),
-      status: "CONFIRMED",
-    },
-    {
-      id: "seed-appt-priya-today",
-      user: priya.id,
-      hospital: cityCare.id,
-      date: dateOnly(0),
-      time: timeOnly(10, 30),
-      status: "BOOKED",
-    },
-    {
-      id: "seed-appt-amit-today",
-      user: amit.id,
-      hospital: cityCare.id,
-      date: dateOnly(0),
-      time: timeOnly(11, 45),
-      status: "CONFIRMED",
-    },
-    {
-      id: "seed-appt-sneha-today",
-      user: sneha.id,
-      hospital: cityCare.id,
-      date: dateOnly(0),
-      time: timeOnly(14, 0),
-      status: "BOOKED",
-    },
-    {
-      id: "seed-appt-vikram-today",
-      user: vikram.id,
-      hospital: cityCare.id,
-      date: dateOnly(0),
-      time: timeOnly(15, 30),
-      status: "CONFIRMED",
-    },
-    {
-      id: "seed-appt-meera-tomorrow",
-      user: meera.id,
-      hospital: cityCare.id,
-      date: dateOnly(1),
-      time: timeOnly(9, 30),
-      status: "BOOKED",
-    },
-    {
-      id: "seed-appt-rahul-upcoming",
-      user: rahul.id,
-      hospital: cityCare.id,
-      date: dateOnly(2),
-      time: timeOnly(11, 0),
-      status: "CONFIRMED",
-    },
+  // ───────── 1. Donor users (20) ─────────
+  const donorData = [
+    { id: "seed-user-01", name: "Ananya Sharma", email: "ananya.sharma@cruor.app", phoneNo: "+919876543210", dob: new Date("1996-04-12"), gender: "female", bloodGroup: "O+", addr: "Flat 302, Lotus Residency, Kothrud, Pune 411038" },
+    { id: "seed-user-02", name: "Ravi Sharma", email: "ravi.sharma@cruor.app", phoneNo: "+919988766554", dob: new Date("1992-08-21"), gender: "male", bloodGroup: "O+", addr: "Kothrud, Pune 411038" },
+    { id: "seed-user-03", name: "Priya Patel", email: "priya.patel@cruor.app", phoneNo: "+919811122334", dob: new Date("1995-02-17"), gender: "female", bloodGroup: "A+", addr: "Deccan, Pune 411004" },
+    { id: "seed-user-04", name: "Amit Singh", email: "amit.singh@cruor.app", phoneNo: "+919899988776", dob: new Date("1989-11-03"), gender: "male", bloodGroup: "B+", addr: "Hadapsar, Pune 411028" },
+    { id: "seed-user-05", name: "Sneha Reddy", email: "sneha.reddy@cruor.app", phoneNo: "+919765432109", dob: new Date("1998-06-25"), gender: "female", bloodGroup: "AB+", addr: "Baner, Pune 411045" },
+    { id: "seed-user-06", name: "Vikram Joshi", email: "vikram.joshi@cruor.app", phoneNo: "+919812345678", dob: new Date("1991-01-14"), gender: "male", bloodGroup: "O-", addr: "Aundh, Pune 411007" },
+    { id: "seed-user-07", name: "Meera Nair", email: "meera.nair@cruor.app", phoneNo: "+919876501234", dob: new Date("1994-09-09"), gender: "female", bloodGroup: "B-", addr: "Wakad, Pune 411057" },
+    { id: "seed-user-08", name: "Kavita Desai", email: "kavita.desai@cruor.app", phoneNo: "+919800011223", dob: new Date("1993-03-18"), gender: "female", bloodGroup: "AB-", addr: "Kharadi, Pune 411014" },
+    { id: "seed-user-09", name: "Rahul Verma", email: "rahul.verma@cruor.app", phoneNo: "+919820112233", dob: new Date("1990-12-05"), gender: "male", bloodGroup: "A-", addr: "Pimpri, Pune 411018" },
+    { id: "seed-user-10", name: "Pooja Iyer", email: "pooja.iyer@cruor.app", phoneNo: "+919833445566", dob: new Date("1997-07-22"), gender: "female", bloodGroup: "O+", addr: "Camp, Pune 411001" },
+    { id: "seed-user-11", name: "Suresh Patil", email: "suresh.patil@cruor.app", phoneNo: "+919844556677", dob: new Date("1988-03-30"), gender: "male", bloodGroup: "B+", addr: "Satara Road, Pune 411043" },
+    { id: "seed-user-12", name: "Neha Gupta", email: "neha.gupta@cruor.app", phoneNo: "+919855667788", dob: new Date("1996-11-08"), gender: "female", bloodGroup: "A-", addr: "Viman Nagar, Pune 411014" },
+    { id: "seed-user-13", name: "Arjun Rao", email: "arjun.rao@cruor.app", phoneNo: "+919866778899", dob: new Date("1993-05-15"), gender: "male", bloodGroup: "O-", addr: "Hinjewadi, Pune 411057" },
+    { id: "seed-user-14", name: "Divya Menon", email: "divya.menon@cruor.app", phoneNo: "+919877889900", dob: new Date("1999-01-20"), gender: "female", bloodGroup: "AB+", addr: "Magarpatta, Pune 411028" },
+    { id: "seed-user-15", name: "Karan Shah", email: "karan.shah@cruor.app", phoneNo: "+919888990011", dob: new Date("1991-08-12"), gender: "male", bloodGroup: "B-", addr: "Wagholi, Pune 412207" },
+    { id: "seed-user-16", name: "Lakshmi Nair", email: "lakshmi.nair@cruor.app", phoneNo: "+919899001122", dob: new Date("1995-04-08"), gender: "female", bloodGroup: "O+", addr: "Kondhwa, Pune 411048" },
+    { id: "seed-user-17", name: "Rohan Deshmukh", email: "rohan.deshmukh@cruor.app", phoneNo: "+919900112233", dob: new Date("1994-12-25"), gender: "male", bloodGroup: "A+", addr: "Nagar Road, Pune 411014" },
+    { id: "seed-user-18", name: "Snehal Kulkarni", email: "snehal.kulkarni@cruor.app", phoneNo: "+919911223344", dob: new Date("1998-09-17"), gender: "female", bloodGroup: "O-", addr: "Dhayari, Pune 411041" },
+    { id: "seed-user-19", name: "Aditi Joshi", email: "aditi.joshi@cruor.app", phoneNo: "+919922334455", dob: new Date("1992-02-28"), gender: "female", bloodGroup: "AB-", addr: "Pashan, Pune 411021" },
+    { id: "seed-user-20", name: "Mohan Reddy", email: "mohan.reddy@cruor.app", phoneNo: "+919933445566", dob: new Date("1990-06-14"), gender: "male", bloodGroup: "B+", addr: "Loni Kalbhor, Pune 412201" },
   ];
 
-  for (const appointment of appointments) {
-    await upsertAppointment(appointment, appointment.user, appointment.hospital);
-  }
+  const users = await Promise.all(
+    donorData.map((d) =>
+      upsertUser({
+        id: d.id,
+        name: d.name,
+        email: d.email,
+        phoneNo: d.phoneNo,
+        dateOfBirth: d.dob,
+        gender: d.gender,
+        bloodGroup: d.bloodGroup,
+        address: d.addr,
+      }),
+    ),
+  );
 
-  const campaigns = [
+  // ───────── 2. Hospitals (10) ─────────
+  const hospitalData = [
+    { id: "seed-hospital-01", name: "City Care Hospital", email: "admin@citycarehospital.org", phone: "+912040001200", addr: "12 MG Road, Pune, Maharashtra 411001", reg: "HOSP-PUNE-2026-001" },
+    { id: "seed-hospital-02", name: "Sunrise Multispeciality Hospital", email: "coordinator@sunrisehospital.org", phone: "+912041002200", addr: "45 FC Road, Pune, Maharashtra 411004", reg: "HOSP-PUNE-2026-002" },
+    { id: "seed-hospital-03", name: "Green Valley Medical Center", email: "care@greenvalleymed.org", phone: "+912042003300", addr: "88 Baner Road, Pune, Maharashtra 411045", reg: "HOSP-PUNE-2026-003" },
+    { id: "seed-hospital-04", name: "Ruby Hall Clinic", email: "admin@rubyhall.org", phone: "+912043004400", addr: "40 Sassoon Road, Pune, Maharashtra 411001", reg: "HOSP-PUNE-2026-004" },
+    { id: "seed-hospital-05", name: "Sahyadri Hospital", email: "ops@sahyadri.org", phone: "+912044005500", addr: "Karve Road, Pune, Maharashtra 411004", reg: "HOSP-PUNE-2026-005" },
+    { id: "seed-hospital-06", name: "Deenanath Mangeshkar Hospital", email: "admin@dmh.org", phone: "+912045006600", addr: "Erandwane, Pune, Maharashtra 411004", reg: "HOSP-PUNE-2026-006" },
+    { id: "seed-hospital-07", name: "Aditya Birla Memorial Hospital", email: "care@abmh.org", phone: "+912046007700", addr: "Moshi, Pune, Maharashtra 412105", reg: "HOSP-PUNE-2026-007" },
+    { id: "seed-hospital-08", name: "KEM Hospital", email: "admin@kemh.org", phone: "+912047008800", addr: "Rasta Peth, Pune, Maharashtra 411011", reg: "HOSP-PUNE-2026-008" },
+    { id: "seed-hospital-09", name: "Jehangir Hospital", email: "ops@jehangir.org", phone: "+912048009900", addr: "32 Sassoon Road, Pune, Maharashtra 411001", reg: "HOSP-PUNE-2026-009" },
+    { id: "seed-hospital-10", name: "Columbia Asia Hospital", email: "care@columbiaasia.org", phone: "+912049000011", addr: "Nagarra Road, Chandan Nagar, Pune, Maharashtra 411014", reg: "HOSP-PUNE-2026-010" },
+  ];
+
+  const hospitals = await Promise.all(
+    hospitalData.map((h) =>
+      upsertHospital({
+        id: h.id,
+        name: h.name,
+        email: h.email,
+        phoneNo: h.phone,
+        address: h.addr,
+        registrationId: h.reg,
+      }),
+    ),
+  );
+
+  // ───────── 3. Campaigns (30, 3 per hospital) ─────────
+  // Schedule: active now (tIdx 0), upcoming within 7 days (tIdx 1), scheduled within 30 days (tIdx 2)
+  const campaignTemplates = [
     {
-      id: "seed-camp-hope",
-      hospital: cityCare.id,
-      campName: "Hope Blood Drive",
-      description:
-        "Join our community blood donation drive and help us keep the city's blood banks stocked for patients in need.",
-      address: "City Care Hospital, 12 MG Road, Pune",
-      date: dateOnly(5),
-      startTime: timeOnly(9, 0),
-      endTime: timeOnly(15, 0),
-      targetDonors: 100,
-      status: "ACTIVE",
-    },
-    {
-      id: "seed-camp-corporate",
-      hospital: cityCare.id,
-      campName: "Corporate Donor Camp",
-      description:
-        "A workplace donation camp for local businesses and their employees.",
-      address: "Tech Park, Hinjewadi, Pune",
-      date: dateOnly(12),
-      startTime: timeOnly(10, 0),
-      endTime: timeOnly(16, 0),
+      name: "Community Blood Drive",
+      description: "Community blood donation drive open to all eligible donors.",
       targetDonors: 80,
-      status: "CREATED",
     },
     {
-      id: "seed-camp-monsoon",
-      hospital: greenValley.id,
-      campName: "Monsoon Community Drive",
-      description:
-        "A completed community drive that collected blood units across the district.",
-      address: "Green Valley Medical Center, Baner Road, Pune",
-      date: dateOnly(-20),
-      startTime: timeOnly(8, 30),
-      endTime: timeOnly(14, 30),
-      targetDonors: 75,
-      status: "FINISHED",
-    },
-    {
-      id: "seed-camp-sunrise",
-      hospital: sunrise.id,
-      campName: "Sunrise Community Drive",
-      description:
-        "A neighbourhood blood donation drive open to first-time and regular donors.",
-      address: "Sunrise Hospital Grounds, FC Road, Pune",
-      date: dateOnly(8),
-      startTime: timeOnly(9, 0),
-      endTime: timeOnly(15, 0),
+      name: "Corporate Donor Camp",
+      description: "Workplace donation camp for local businesses and employees.",
       targetDonors: 60,
-      status: "ACTIVE",
+    },
+    {
+      name: "Monsoon Health Camp",
+      description: "Seasonal donation drive during monsoon to maintain stock levels.",
+      targetDonors: 70,
     },
   ];
 
-  for (const campaign of campaigns) {
-    await upsertCampaign(campaign, campaign.hospital);
+  const campaignStatuses = ["ACTIVE", "CREATED", "FINISHED", "COMPLETED", "CANCELLED"];
+  const campaigns = [];
+
+  hospitals.forEach((hospital, hIdx) => {
+    campaignTemplates.forEach((tmpl, tIdx) => {
+      let dateOffset;
+      let status;
+
+      if (tIdx === 0) {
+        dateOffset = hIdx % 2 === 0 ? 2 : -5;
+        status = hIdx % 2 === 0 ? "ACTIVE" : "FINISHED";
+      } else if (tIdx === 1) {
+        dateOffset = 3 + hIdx;
+        status = "CREATED";
+      } else {
+        dateOffset = 10 + hIdx * 2;
+        status = hIdx % 3 === 0 ? "CREATED" : "ACTIVE";
+      }
+
+      campaigns.push({
+        id: `seed-camp-${String(hIdx + 1).padStart(2, "0")}-${String(tIdx + 1).padStart(2, "0")}`,
+        hospital: hospital.id,
+        campName: `${hospital.name} - ${tmpl.name}`,
+        description: tmpl.description,
+        address: hospital.address,
+        date: dateOnly(dateOffset),
+        startTime: timeOnly(9, 0),
+        endTime: timeOnly(16, 0),
+        targetDonors: tmpl.targetDonors,
+        status,
+      });
+    });
+  });
+
+  for (const c of campaigns) {
+    await upsertCampaign(c, c.hospital);
   }
 
-  const registrations = [
-    {
-      id: "seed-reg-ananya-hope",
-      userId: ananya.id,
-      campaignId: "seed-camp-hope",
-      registeredAt: isoDateTime(-1, 12, 0),
-    },
-    {
-      id: "seed-reg-ravi-hope",
-      userId: ravi.id,
-      campaignId: "seed-camp-hope",
-      registeredAt: isoDateTime(-2, 9, 30),
-    },
-    {
-      id: "seed-reg-priya-hope",
-      userId: priya.id,
-      campaignId: "seed-camp-hope",
-      registeredAt: isoDateTime(-2, 11, 0),
-    },
-    {
-      id: "seed-reg-amit-hope",
-      userId: amit.id,
-      campaignId: "seed-camp-hope",
-      registeredAt: isoDateTime(-3, 14, 0),
-    },
-    {
-      id: "seed-reg-sneha-hope",
-      userId: sneha.id,
-      campaignId: "seed-camp-hope",
-      registeredAt: isoDateTime(-3, 16, 30),
-    },
-    {
-      id: "seed-reg-vikram-hope",
-      userId: vikram.id,
-      campaignId: "seed-camp-hope",
-      registeredAt: isoDateTime(-4, 10, 0),
-    },
-    {
-      id: "seed-reg-meera-corporate",
-      userId: meera.id,
-      campaignId: "seed-camp-corporate",
-      registeredAt: isoDateTime(-2, 15, 0),
-    },
-    {
-      id: "seed-reg-rahul-corporate",
-      userId: rahul.id,
-      campaignId: "seed-camp-corporate",
-      registeredAt: isoDateTime(-1, 15, 0),
-    },
-    {
-      id: "seed-reg-ananya-monsoon",
-      userId: ananya.id,
-      campaignId: "seed-camp-monsoon",
-      registeredAt: isoDateTime(-24, 11, 0),
-    },
-    {
-      id: "seed-reg-ravi-monsoon",
-      userId: ravi.id,
-      campaignId: "seed-camp-monsoon",
-      registeredAt: isoDateTime(-24, 12, 0),
-    },
-    {
-      id: "seed-reg-priya-sunrise",
-      userId: priya.id,
-      campaignId: "seed-camp-sunrise",
-      registeredAt: isoDateTime(-1, 14, 0),
-    },
-    {
-      id: "seed-reg-kavita-sunrise",
-      userId: kavita.id,
-      campaignId: "seed-camp-sunrise",
-      registeredAt: isoDateTime(-2, 10, 0),
-    },
+  // ───────── 4. Campaign registrations ─────────
+  const regAssignments = [
+    { user: 0, camp: 0 }, { user: 1, camp: 0 }, { user: 2, camp: 0 }, { user: 3, camp: 0 }, { user: 4, camp: 0 },
+    { user: 5, camp: 1 }, { user: 6, camp: 1 }, { user: 7, camp: 1 }, { user: 8, camp: 1 }, { user: 9, camp: 1 },
+    { user: 10, camp: 2 }, { user: 11, camp: 2 }, { user: 12, camp: 2 }, { user: 13, camp: 2 }, { user: 14, camp: 2 },
+    { user: 0, camp: 3 }, { user: 1, camp: 4 }, { user: 2, camp: 5 }, { user: 3, camp: 6 }, { user: 4, camp: 7 },
+    { user: 5, camp: 8 }, { user: 6, camp: 9 }, { user: 7, camp: 10 }, { user: 8, camp: 11 }, { user: 9, camp: 12 },
+    { user: 10, camp: 13 }, { user: 11, camp: 14 }, { user: 12, camp: 15 }, { user: 13, camp: 16 }, { user: 14, camp: 17 },
   ];
 
-  for (const registration of registrations) {
+  let regCounter = 0;
+  for (const { user: uIdx, camp: cIdx } of regAssignments) {
+    if (uIdx >= users.length || cIdx >= campaigns.length) continue;
+    regCounter++;
+    const status = cIdx < 2 ? "COMPLETED" : "REGISTERED";
     await upsertRegistration(
-      registration,
-      registration.userId,
-      registration.campaignId,
-    );
-  }
-
-  const donations = [
-    {
-      id: "seed-don-ananya-appt",
-      userId: ananya.id,
-      hospitalId: cityCare.id,
-      appointmentId: "seed-appt-ananya-completed",
-      date: dateOnly(-42),
-      bloodGroup: "O+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-42, 11, 0),
-    },
-    {
-      id: "seed-don-ananya-camp",
-      userId: ananya.id,
-      hospitalId: greenValley.id,
-      campaignRegistrationId: "seed-reg-ananya-monsoon",
-      date: dateOnly(-20),
-      bloodGroup: "O+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-20, 12, 0),
-    },
-    {
-      id: "seed-don-ananya-sunrise",
-      userId: ananya.id,
-      hospitalId: sunrise.id,
-      date: dateOnly(-98),
-      bloodGroup: "O+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-98, 10, 0),
-    },
-    {
-      id: "seed-don-ravi",
-      userId: ravi.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-10),
-      bloodGroup: "O+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-10, 9, 30),
-    },
-    {
-      id: "seed-don-priya",
-      userId: priya.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-9),
-      bloodGroup: "A+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-9, 10, 30),
-    },
-    {
-      id: "seed-don-amit",
-      userId: amit.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-8),
-      bloodGroup: "B+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-8, 11, 30),
-    },
-    {
-      id: "seed-don-sneha",
-      userId: sneha.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-7),
-      bloodGroup: "AB+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-7, 13, 0),
-    },
-    {
-      id: "seed-don-vikram",
-      userId: vikram.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-6),
-      bloodGroup: "O-",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-6, 9, 0),
-    },
-    {
-      id: "seed-don-meera",
-      userId: meera.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-5),
-      bloodGroup: "B-",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-5, 10, 0),
-    },
-    {
-      id: "seed-don-kavita",
-      userId: kavita.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-4),
-      bloodGroup: "AB-",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-4, 11, 0),
-    },
-    {
-      id: "seed-don-rahul",
-      userId: rahul.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-3),
-      bloodGroup: "A-",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-3, 12, 0),
-    },
-    {
-      id: "seed-don-expired",
-      userId: priya.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-47),
-      bloodGroup: "A+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-47, 9, 0),
-    },
-    {
-      id: "seed-don-transfer-1",
-      userId: ravi.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-3),
-      bloodGroup: "O+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-3, 9, 0),
-    },
-    {
-      id: "seed-don-transfer-2",
-      userId: amit.id,
-      hospitalId: cityCare.id,
-      date: dateOnly(-5),
-      bloodGroup: "B+",
-      volume: 450,
-      status: "COMPLETED",
-      createdAt: isoDateTime(-5, 12, 0),
-    },
-  ];
-
-  for (const donation of donations) {
-    await upsertDonation(donation, donation.userId, donation.hospitalId);
-  }
-
-  const bloodUnits = [
-    {
-      id: "seed-unit-1",
-      donationId: "seed-don-ravi",
-      donorId: ravi.id,
-      bloodGroup: "O+",
-      componentType: "Whole Blood",
-      dateOffset: -10,
-      expiryOffset: 3,
-      volume: 450,
-      storageLocation: "Cold Room A - Shelf 1",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-2",
-      donationId: "seed-don-ravi",
-      donorId: ravi.id,
-      bloodGroup: "O+",
-      componentType: "Plasma",
-      dateOffset: -10,
-      expiryOffset: 23,
-      volume: 200,
-      storageLocation: "Cold Room A - Shelf 2",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-3",
-      donationId: "seed-don-priya",
-      donorId: priya.id,
-      bloodGroup: "A+",
-      componentType: "Whole Blood",
-      dateOffset: -9,
-      expiryOffset: 5,
-      volume: 450,
-      storageLocation: "Cold Room A - Shelf 3",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-4",
-      donationId: "seed-don-priya",
-      donorId: priya.id,
-      bloodGroup: "A+",
-      componentType: "Plasma",
-      dateOffset: -9,
-      expiryOffset: 28,
-      volume: 200,
-      storageLocation: "Cold Room A - Shelf 4",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-5",
-      donationId: "seed-don-amit",
-      donorId: amit.id,
-      bloodGroup: "B+",
-      componentType: "Whole Blood",
-      dateOffset: -8,
-      expiryOffset: 6,
-      volume: 450,
-      storageLocation: "Cold Room B - Shelf 1",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-6",
-      donationId: "seed-don-amit",
-      donorId: amit.id,
-      bloodGroup: "B+",
-      componentType: "Whole Blood",
-      dateOffset: -8,
-      expiryOffset: 30,
-      volume: 450,
-      storageLocation: "Cold Room B - Shelf 2",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-7",
-      donationId: "seed-don-sneha",
-      donorId: sneha.id,
-      bloodGroup: "AB+",
-      componentType: "Whole Blood",
-      dateOffset: -7,
-      expiryOffset: 31,
-      volume: 450,
-      storageLocation: "Cold Room B - Shelf 3",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-8",
-      donationId: "seed-don-sneha",
-      donorId: sneha.id,
-      bloodGroup: "AB+",
-      componentType: "Platelets",
-      dateOffset: -7,
-      expiryOffset: 2,
-      volume: 250,
-      storageLocation: "Cold Room B - Shelf 4",
-      currentStatus: "RESERVED",
-    },
-    {
-      id: "seed-unit-9",
-      donationId: "seed-don-vikram",
-      donorId: vikram.id,
-      bloodGroup: "O-",
-      componentType: "Whole Blood",
-      dateOffset: -6,
-      expiryOffset: 27,
-      volume: 450,
-      storageLocation: "Cold Room C - Shelf 1",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-10",
-      donationId: "seed-don-meera",
-      donorId: meera.id,
-      bloodGroup: "B-",
-      componentType: "Whole Blood",
-      dateOffset: -5,
-      expiryOffset: 29,
-      volume: 450,
-      storageLocation: "Cold Room C - Shelf 2",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-11",
-      donationId: "seed-don-kavita",
-      donorId: kavita.id,
-      bloodGroup: "AB-",
-      componentType: "Whole Blood",
-      dateOffset: -4,
-      expiryOffset: 32,
-      volume: 450,
-      storageLocation: "Cold Room C - Shelf 3",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-12",
-      donationId: "seed-don-rahul",
-      donorId: rahul.id,
-      bloodGroup: "A-",
-      componentType: "Whole Blood",
-      dateOffset: -3,
-      expiryOffset: 33,
-      volume: 450,
-      storageLocation: "Cold Room C - Shelf 4",
-      currentStatus: "AVAILABLE",
-    },
-    {
-      id: "seed-unit-13",
-      donationId: "seed-don-expired",
-      donorId: priya.id,
-      bloodGroup: "A+",
-      componentType: "Whole Blood",
-      dateOffset: -47,
-      expiryOffset: -2,
-      volume: 450,
-      storageLocation: "Quarantine - Shelf 1",
-      currentStatus: "EXPIRED",
-    },
-    {
-      id: "seed-unit-transfer-1",
-      donationId: "seed-don-transfer-1",
-      donorId: ravi.id,
-      bloodGroup: "O+",
-      componentType: "Whole Blood",
-      dateOffset: -3,
-      expiryOffset: 35,
-      volume: 450,
-      storageLocation: "Reserved - Dispatch Bay A",
-      currentStatus: "RESERVED",
-    },
-    {
-      id: "seed-unit-transfer-2",
-      donationId: "seed-don-transfer-1",
-      donorId: ravi.id,
-      bloodGroup: "O+",
-      componentType: "Whole Blood",
-      dateOffset: -3,
-      expiryOffset: 35,
-      volume: 450,
-      storageLocation: "Reserved - Dispatch Bay B",
-      currentStatus: "RESERVED",
-    },
-    {
-      id: "seed-unit-transfer-3",
-      donationId: "seed-don-transfer-2",
-      donorId: amit.id,
-      bloodGroup: "B+",
-      componentType: "Whole Blood",
-      dateOffset: -5,
-      expiryOffset: 30,
-      volume: 450,
-      storageLocation: "Transferred - Batch 2026-08",
-      currentStatus: "USED",
-    },
-  ];
-
-  for (const unit of bloodUnits) {
-    await upsertBloodUnit(
       {
-        ...unit,
-        collectionDate: dateOnly(unit.dateOffset),
-        expirationDate: dateOnly(unit.expiryOffset),
+        id: `seed-reg-${String(regCounter).padStart(3, "0")}`,
+        userId: users[uIdx].id,
+        campaignId: campaigns[cIdx].id,
+        status,
+        registeredAt: isoDateTime(-regCounter, 10, 0),
       },
-      unit.donorId,
-      cityCare.id,
+      users[uIdx].id,
+      campaigns[cIdx].id,
     );
   }
 
-  const requests = [
-    {
-      id: "seed-req-open-1",
-      hospitalId: sunrise.id,
-      bloodGroup: "O-",
-      unitsRequired: 3,
-      priority: "HIGH",
-      reason: "Emergency surgery — trauma patient",
-      status: "OPEN",
-      createdAt: isoDateTime(-1, 9, 15),
-    },
-    {
-      id: "seed-req-open-2",
-      hospitalId: greenValley.id,
-      bloodGroup: "A+",
-      unitsRequired: 2,
-      priority: "MEDIUM",
-      reason: "Scheduled transfusion",
-      status: "OPEN",
-      createdAt: isoDateTime(-1, 11, 40),
-    },
-    {
-      id: "seed-req-open-3",
-      hospitalId: sunrise.id,
-      bloodGroup: "B+",
-      unitsRequired: 1,
-      priority: "LOW",
-      reason: "Routine stock replenishment",
-      status: "OPEN",
-      createdAt: isoDateTime(-2, 10, 0),
-    },
-    {
-      id: "seed-req-citycare",
-      hospitalId: cityCare.id,
-      bloodGroup: "O+",
-      unitsRequired: 2,
-      priority: "HIGH",
-      reason: "Trauma centre restock",
-      status: "OPEN",
-      createdAt: isoDateTime(-1, 8, 30),
-    },
-    {
-      id: "seed-req-fulfilled-1",
-      hospitalId: sunrise.id,
-      bloodGroup: "O+",
-      unitsRequired: 2,
-      priority: "HIGH",
-      reason: "Planned cardiac surgery",
-      status: "FULFILLED",
-      createdAt: isoDateTime(-2, 14, 0),
-    },
-    {
-      id: "seed-req-fulfilled-2",
-      hospitalId: greenValley.id,
-      bloodGroup: "B+",
-      unitsRequired: 1,
-      priority: "MEDIUM",
-      reason: "Scheduled transfusion",
-      status: "FULFILLED",
-      createdAt: isoDateTime(-5, 9, 0),
-    },
-  ];
+  // ───────── 5. Appointments (30+) ─────────
+  const appointmentStatuses = ["BOOKED", "CONFIRMED", "COMPLETED", "CANCELLED", "NO_SHOW"];
+  const appointments = [];
+  let apptIdx = 0;
 
-  for (const request of requests) {
-    await upsertBloodRequest(request, request.hospitalId);
-  }
-
-  await upsertResponse(
-    {
-      id: "seed-resp-1",
-      status: "ACCEPTED",
-      notes: "Units reserved and ready for dispatch.",
-    },
-    "seed-req-fulfilled-1",
-    cityCare.id,
-  );
-
-  await upsertResponse(
-    {
-      id: "seed-resp-2",
-      status: "ACCEPTED",
-      notes: "Handed over to Green Valley Medical Center.",
-    },
-    "seed-req-fulfilled-2",
-    cityCare.id,
-  );
-
-  const transfers = [
-    {
-      id: "seed-transfer-1",
-      requestId: "seed-req-fulfilled-1",
-      sourceHospitalId: cityCare.id,
-      destinationHospitalId: sunrise.id,
-      unitsTransferred: 2,
-      status: "PENDING",
-      dispatchedAt: null,
-      receivedAt: null,
-      completedAt: null,
-      notes: "Preparing two O+ whole blood units for dispatch.",
-      createdAt: isoDateTime(-1, 9, 0),
-      units: ["seed-unit-transfer-1", "seed-unit-transfer-2"],
-    },
-    {
-      id: "seed-transfer-2",
-      requestId: "seed-req-fulfilled-2",
-      sourceHospitalId: cityCare.id,
-      destinationHospitalId: greenValley.id,
-      unitsTransferred: 1,
-      status: "COMPLETED",
-      dispatchedAt: isoDateTime(-4, 10, 0),
-      receivedAt: isoDateTime(-4, 12, 30),
-      completedAt: isoDateTime(-4, 13, 0),
-      notes: "Delivered and verified by receiving hospital.",
-      createdAt: isoDateTime(-5, 11, 0),
-      units: ["seed-unit-transfer-3"],
-    },
-  ];
-
-  for (const transfer of transfers) {
-    await upsertTransfer(
-      transfer,
-      transfer.requestId,
-      transfer.sourceHospitalId,
-      transfer.destinationHospitalId,
-    );
-    for (const unitId of transfer.units) {
-      await upsertTransferUnit(transfer.id, unitId);
+  for (let u = 0; u < 15; u++) {
+    for (let a = 0; a < 2; a++) {
+      apptIdx++;
+      const hIdx = u % 10;
+      const status = appointmentStatuses[(u + a) % appointmentStatuses.length];
+      const dateOffset = status === "COMPLETED" ? -(20 + u * 2 + a) : 1 + u + a;
+      appointments.push({
+        id: `seed-appt-${String(apptIdx).padStart(3, "0")}`,
+        user: users[u].id,
+        hospital: hospitals[hIdx].id,
+        date: dateOnly(dateOffset),
+        time: timeOnly(9 + (a * 2), 30 * a),
+        status,
+      });
     }
   }
 
-  console.log("Seed complete.");
-  console.log(`Donor login:    ${ananya.email} / ${DONOR_PASSWORD}`);
-  console.log(`Hospital login: ${cityCare.email} / ${HOSPITAL_PASSWORD}`);
+  for (let u = 15; u < 20; u++) {
+    apptIdx++;
+    const hIdx = u % 10;
+    appointments.push({
+      id: `seed-appt-${String(apptIdx).padStart(3, "0")}`,
+      user: users[u].id,
+      hospital: hospitals[hIdx].id,
+      date: dateOnly(5 + (u - 15)),
+      time: timeOnly(14, 0),
+      status: "BOOKED",
+    });
+  }
+
+  for (const appt of appointments) {
+    await upsertAppointment(appt, appt.user, appt.hospital);
+  }
+
+  // ───────── 6. Completed donations (20+) + Blood units (20+) ─────────
+  const donations = [];
+  let donIdx = 0;
+
+  // Completed appointments → completed donations
+  const completedAppts = appointments.filter((a) => a.status === "COMPLETED");
+  for (const appt of completedAppts) {
+    donIdx++;
+    const user = users.find((u) => u.id === appt.user);
+    const hospital = hospitals.find((h) => h.id === appt.hospital);
+    donations.push({
+      id: `seed-don-${String(donIdx).padStart(3, "0")}`,
+      userId: appt.user,
+      hospitalId: appt.hospital,
+      appointmentId: appt.id,
+      date: appt.date,
+      bloodGroup: user.bloodGroup,
+      volume: 450,
+      status: "COMPLETED",
+      createdAt: isoDateTime(
+        Math.floor((appt.date.getTime() - now.getTime()) / 86400000),
+        11,
+        0,
+      ),
+    });
+  }
+
+  // Additional standalone donations for users who haven't donated yet
+  for (let uIdx = 0; uIdx < 20 && donIdx < 30; uIdx++) {
+    const alreadyHasDonation = donations.some((d) => d.userId === users[uIdx].id);
+    if (alreadyHasDonation) continue;
+    donIdx++;
+    const hIdx = uIdx % 10;
+    donations.push({
+      id: `seed-don-${String(donIdx).padStart(3, "0")}`,
+      userId: users[uIdx].id,
+      hospitalId: hospitals[hIdx].id,
+      date: dateOnly(-(donIdx * 2)),
+      bloodGroup: users[uIdx].bloodGroup,
+      volume: 450,
+      status: "COMPLETED",
+      createdAt: isoDateTime(-(donIdx * 2), 10, 0),
+    });
+  }
+
+  for (const d of donations) {
+    await upsertDonation(d, d.userId, d.hospitalId);
+  }
+
+  // Blood units from donations (42-day shelf life, matching donation.service.js)
+  const bloodUnits = [];
+  let unitIdx = 0;
+
+  for (const d of donations) {
+    const unitsPerDonation = d.id.endsWith("001") || d.id.endsWith("002") ? 2 : 1;
+    for (let u = 0; u < unitsPerDonation; u++) {
+      unitIdx++;
+      const componentType = u === 0 ? "Whole Blood" : u === 1 ? "Plasma" : "Platelets";
+      const volume = componentType === "Platelets" ? 250 : componentType === "Plasma" ? 200 : 450;
+      const statuses = ["AVAILABLE", "RESERVED", "USED", "EXPIRED"];
+      const status = statuses[unitIdx % statuses.length];
+      const expiryOffset = status === "EXPIRED" ? -5 : 30 + (unitIdx % 15);
+      bloodUnits.push({
+        id: `seed-unit-${String(unitIdx).padStart(3, "0")}`,
+        donationId: d.id,
+        donorId: d.userId,
+        hospitalId: d.hospitalId,
+        bloodGroup: d.bloodGroup,
+        componentType,
+        collectionOffset: -(donIdx * 2),
+        expiryOffset,
+        volume,
+        storageLocation: status === "EXPIRED" ? "Quarantine - Shelf 1" : `Cold Room - Shelf ${(unitIdx % 5) + 1}`,
+        currentStatus: status,
+      });
+    }
+  }
+
+  for (const bu of bloodUnits) {
+    await upsertBloodUnit(
+      {
+        ...bu,
+        collectionDate: dateOnly(bu.collectionOffset),
+        expirationDate: dateOnly(bu.expiryOffset),
+      },
+      bu.donorId,
+      bu.hospitalId,
+    );
+  }
+
+  // ───────── 7. Blood requests (18) across multiple hospitals ─────────
+  const requestStatuses = ["OPEN", "FULFILLED", "CANCELLED", "FAILED"];
+  const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+  const priorities = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
+  const requests = [];
+  let reqIdx = 0;
+
+  for (let r = 0; r < 18; r++) {
+    reqIdx++;
+    const hIdx = r % 10;
+    const status = requestStatuses[r % requestStatuses.length];
+    const bg = bloodGroups[r % bloodGroups.length];
+    requests.push({
+      id: `seed-req-${String(reqIdx).padStart(3, "0")}`,
+      hospitalId: hospitals[hIdx].id,
+      bloodGroup: bg,
+      unitsRequired: 1 + (r % 4),
+      priority: priorities[r % priorities.length],
+      reason: `Blood request ${reqIdx} for ${bg} - ${r % 2 === 0 ? "emergency surgery" : "routine transfusion"}`,
+      status,
+      createdAt: isoDateTime(-(reqIdx * 2), 9, 0),
+    });
+  }
+
+  for (const req of requests) {
+    await upsertBloodRequest(req, req.hospitalId);
+  }
+
+  // ───────── 8. Offers (responses) - multiple per open request ─────────
+  let respIdx = 0;
+  const acceptedResponses = [];
+
+  for (const req of requests) {
+    if (req.status !== "OPEN") continue;
+
+    const respondingHospitals = hospitals.filter((h) => h.id !== req.hospitalId).slice(0, 3);
+
+    for (const rh of respondingHospitals) {
+      respIdx++;
+      const status = respIdx % 3 === 0 ? "REJECTED" : "ACCEPTED";
+      await upsertResponse(
+        {
+          id: `seed-resp-${String(respIdx).padStart(3, "0")}`,
+          status,
+          notes: status === "ACCEPTED" ? "Units available and ready for dispatch." : "Unable to fulfill at this time.",
+        },
+        req.id,
+        rh.id,
+      );
+
+      if (status === "ACCEPTED") {
+        acceptedResponses.push({ requestId: req.id, hospitalId: rh.id, requestingHospitalId: req.hospitalId });
+      }
+    }
+  }
+
+  // ───────── 9. Blood transfers (5+) ─────────
+  let transferIdx = 0;
+  const transferUnits = [];
+
+  for (let t = 0; t < Math.min(5, acceptedResponses.length); t++) {
+    transferIdx++;
+    const ar = acceptedResponses[t];
+    const req = requests.find((r) => r.id === ar.requestId);
+    const status = ["PENDING", "DISPATCHED", "RECEIVED", "COMPLETED", "CANCELLED"][t % 5];
+    const dispatchedAt = status !== "PENDING" ? isoDateTime(-2, 10, 0) : null;
+    const receivedAt = ["RECEIVED", "COMPLETED"].includes(status) ? isoDateTime(-1, 14, 0) : null;
+    const completedAt = status === "COMPLETED" ? isoDateTime(-1, 15, 0) : null;
+
+    const sourceUnits = bloodUnits.filter(
+      (bu) => bu.hospitalId === ar.hospitalId && bu.bloodGroup === req.bloodGroup,
+    );
+
+    const unitsForTransfer = sourceUnits.slice(0, req.unitsRequired);
+
+    for (let u = 0; u < unitsForTransfer.length; u++) {
+      const unitStatus = u === 0 ? "RESERVED" : u === 1 ? "TRANSFERRED" : "USED";
+      await prisma.bloodUnit.update({
+        where: { id: unitsForTransfer[u].id },
+        data: { currentStatus: unitStatus },
+      });
+      transferUnits.push({ transferId: `seed-transfer-${String(transferIdx).padStart(3, "0")}`, bloodUnitId: unitsForTransfer[u].id });
+    }
+
+    await upsertTransfer(
+      {
+        id: `seed-transfer-${String(transferIdx).padStart(3, "0")}`,
+        requestId: ar.requestId,
+        sourceHospitalId: ar.hospitalId,
+        destinationHospitalId: ar.requestingHospitalId,
+        unitsTransferred: unitsForTransfer.length,
+        status,
+        dispatchedAt,
+        receivedAt,
+        completedAt,
+        notes: `Blood transfer ${transferIdx} for ${req.bloodGroup} units.`,
+        createdAt: isoDateTime(-(transferIdx * 3), 8, 0),
+      },
+      ar.requestId,
+      ar.hospitalId,
+      ar.requestingHospitalId,
+    );
+  }
+
+  for (const tu of transferUnits) {
+    await upsertTransferUnit(tu.transferId, tu.bloodUnitId);
+  }
+
+  // ───────── 10. Verification ─────────
+  const counts = {
+    users: await prisma.user.count({ where: { role: "USER" } }),
+    hospitals: await prisma.hospital.count({ where: { role: "HOSPITAL" } }),
+    campaigns: await prisma.campaign.count(),
+    registrations: await prisma.campaignRegistration.count(),
+    appointments: await prisma.appointment.count(),
+    donations: await prisma.donation.count(),
+    bloodUnits: await prisma.bloodUnit.count(),
+    bloodRequests: await prisma.bloodRequest.count(),
+    responses: await prisma.bloodRequestResponse.count(),
+    transfers: await prisma.bloodTransfer.count(),
+    transferUnits: await prisma.transferBloodUnit.count(),
+  };
+
+  console.log("═════════════════════════════════════════════════════════════════");
+  console.log("  CRUOR DEMO SEED - COMPLETE");
+  console.log("═════════════════════════════════════════════════════════════════");
+  console.log(`  Donor users:        ${counts.users} (target: 20)`);
+  console.log(`  Hospitals:          ${counts.hospitals} (target: 10)`);
+  console.log(`  Campaigns:          ${counts.campaigns} (target: 30)`);
+  console.log(`  Registrations:      ${counts.registrations}`);
+  console.log(`  Appointments:       ${counts.appointments} (target: 30+)`);
+  console.log(`  Donations:          ${counts.donations} (target: 20+)`);
+  console.log(`  Blood units:        ${counts.bloodUnits} (target: 20+)`);
+  console.log(`  Blood requests:     ${counts.bloodRequests} (target: 15-20)`);
+  console.log(`  Responses/offers:   ${counts.responses}`);
+  console.log(`  Transfers:          ${counts.transfers} (target: 5+)`);
+  console.log(`  Transfer units:     ${counts.transferUnits}`);
+  console.log("═════════════════════════════════════════════════════════════════");
+  console.log(`  Donor login:    seed-user-01@cruor.app / ${DONOR_PASSWORD}`);
+  console.log(`  Hospital login: seed-hospital-01@cruor.app / ${HOSPITAL_PASSWORD}`);
+  console.log("═════════════════════════════════════════════════════════════════");
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error("Seed failed:", error);
-  process.exitCode = 1;
-} finally {
-  await prisma.$disconnect();
+async function run() {
+  try {
+    await main();
+  } catch (error) {
+    console.error("Seed failed:", error);
+    process.exitCode = 1;
+  } finally {
+    await prisma.$disconnect();
+  }
 }
+
+run();

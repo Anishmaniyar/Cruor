@@ -12,6 +12,7 @@
     "db:push": "npx prisma db push",
     "db:seed": "node prisma/seed.js",
     "db:gen": "npx prisma generate",
+    "db:seed:weekly": "node scripts/weekly-demo-activity.js",
     "test": "vitest run ../../test/unit",
     "test:unit": "vitest run ../../test/unit",
     "test:integration": "vitest run ../../test/integration",
