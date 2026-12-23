@@ -331,7 +331,6 @@ async function main() {
     },
   ];
 
-  const campaignStatuses = ["ACTIVE", "CREATED", "FINISHED", "COMPLETED", "CANCELLED"];
   const campaigns = [];
 
   hospitals.forEach((hospital, hIdx) => {
@@ -445,7 +444,6 @@ async function main() {
   for (const appt of completedAppts) {
     donIdx++;
     const user = users.find((u) => u.id === appt.user);
-    const hospital = hospitals.find((h) => h.id === appt.hospital);
     donations.push({
       id: `seed-don-${String(donIdx).padStart(3, "0")}`,
       userId: appt.user,
