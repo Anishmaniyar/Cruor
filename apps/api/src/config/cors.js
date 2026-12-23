@@ -5,7 +5,7 @@
 const DEFAULT_ALLOWED_ORIGINS = [
   "http://localhost:3000",
   "http://127.0.0.1:3000",
-  "https://vital-drops-2-0.vercel.app",
+  "https://cruor-drop.vercel.app",
 ];
 
 const envOrigins = (process.env.CORS_ORIGINS ?? "")

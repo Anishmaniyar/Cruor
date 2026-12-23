@@ -11,7 +11,9 @@ The deploy job checks out the exact commit that CI tested. Render gets that comm
 
 Create a GitHub environment named `production`. Add required reviewers if you want manual approval before a deploy. The deploy job selects this environment.
 
-In the Vercel project, set Root Directory to `apps/web`. Run the Vercel CLI from the repository root, as the workflow does. Running it inside `apps/web` can add the root directory twice.
+In the Vercel project, set Root Directory to `apps/web`. The workflow runs the
+Vercel CLI from `apps/web` via `working-directory: apps/web`, matching the
+Vercel project root directory.
 
 Store these values as secrets in the `production` environment:
 
