@@ -21,25 +21,6 @@
 
 </div>
 
----
-
-## Product snapshots
-
-Donor dashboard overview  
-![Donor dashboard overview](docs/demo/01-dashboard.png)
-
-Appointment booking  
-![Appointment booking](docs/demo/02-appointment.png)
-
-Campaigns & drives  
-![Campaigns & drives](docs/demo/03-campaign.png)
-
-Hospital blood inventory  
-![Hospital blood inventory](docs/demo/04-inventory.png)
-
-_Capture screenshots at: donor dashboard (`/dashboard`), appointment booking (`/appointment`), campaigns list (`/campaign`), hospital inventory (`/hospital/inventory`)._
-
----
 
 ## What is Cruor?
 
