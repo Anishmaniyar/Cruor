@@ -43,12 +43,12 @@ export default function HospitalLoginForm() {
 
       login(
         {
-          id: response.data.data.hospital.id,
-          name: response.data.data.hospital.name,
+          id: response.data.hospital.id,
+          name: response.data.hospital.name,
           email: data.email,
         },
         "hospital",
-        response.data.data.accessToken,
+        response.data.accessToken,
       );
 
       toast.success(response.data.message ?? "Hospital login successful");

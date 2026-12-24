@@ -45,12 +45,12 @@ export default function HospitalRegisterForm() {
 
       signup(
         {
-          id: response.data.data.hospital.id,
-          name: response.data.data.hospital.name,
-          email: response.data.data.hospital.email,
+          id: response.data.hospital.id,
+          name: response.data.hospital.name,
+          email: response.data.hospital.email,
         },
         "hospital",
-        response.data.data.accessToken,
+        response.data.accessToken,
       );
 
       toast.success("Hospital account created successfully");

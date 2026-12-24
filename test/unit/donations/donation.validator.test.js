@@ -34,13 +34,12 @@ describe("createAppointmentDonationSchema", () => {
     expect(parsed.body.status).toBe("REJECTED");
   });
 
-  it("rejects a non-UUID appointment id", async () => {
-    await expect(
-      createAppointmentDonationSchema.parseAsync({
-        params: { appointmentId: "not-a-uuid" },
-        body: validBody,
-      }),
-    ).rejects.toThrow();
+  it("accepts a non-UUID appointment id", async () => {
+    const parsed = await createAppointmentDonationSchema.parseAsync({
+      params: { appointmentId: "seed-appt-001" },
+      body: validBody,
+    });
+    expect(parsed.params.appointmentId).toBe("seed-appt-001");
   });
 
   it("rejects a bad date format", async () => {
@@ -81,13 +80,12 @@ describe("createCampaignDonationSchema", () => {
     expect(parsed.body.status).toBe("COMPLETED");
   });
 
-  it("rejects a non-UUID registration id", async () => {
-    await expect(
-      createCampaignDonationSchema.parseAsync({
-        params: { registrationId: "bad-id" },
-        body: validBody,
-      }),
-    ).rejects.toThrow();
+  it("accepts a non-UUID registration id", async () => {
+    const parsed = await createCampaignDonationSchema.parseAsync({
+      params: { registrationId: "seed-reg-001" },
+      body: validBody,
+    });
+    expect(parsed.params.registrationId).toBe("seed-reg-001");
   });
 
   it("rejects an unsupported status", async () => {

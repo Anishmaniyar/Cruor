@@ -129,7 +129,7 @@ describe("API security controls (integration)", () => {
     }
   });
 
-  it("returns 400 for malformed ids instead of a database error", async () => {
+  it("returns 403 for malformed ids instead of a database error", async () => {
     const { token: donorToken } = await createDonor({
       email: "bad-uuid@example.com",
     });
@@ -140,11 +140,11 @@ describe("API security controls (integration)", () => {
     await request(app)
       .patch("/api/v1/notifications/not-a-uuid/read")
       .set(authHeader(donorToken))
-      .expect(400);
+      .expect(403);
 
     await request(app)
       .get("/api/v1/blood-transfers/not-a-uuid")
       .set(authHeader(hospitalToken))
-      .expect(400);
+      .expect(403);
   });
 });

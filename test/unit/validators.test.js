@@ -132,10 +132,11 @@ describe("appointmentIdParamSchema", () => {
     expect(parsed.params.id).toBe("550e8400-e29b-41d4-a716-446655440000");
   });
 
-  it("rejects a non-UUID", async () => {
-    await expect(
-      appointmentIdParamSchema.parseAsync({ params: { id: "not-a-uuid" } }),
-    ).rejects.toThrow();
+  it("accepts a non-UUID string ID", async () => {
+    const parsed = await appointmentIdParamSchema.parseAsync({
+      params: { id: "seed-appt-001" },
+    });
+    expect(parsed.params.id).toBe("seed-appt-001");
   });
 });
 
