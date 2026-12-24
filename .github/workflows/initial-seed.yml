@@ -1,0 +1,58 @@
+name: Initial Production Seed
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force re-seed even if data exists"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: initial-seed
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: Seed Production Database
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DEMO_DIRECT_URL }}
+      DATABASE_ADAPTER: "neon"
+      NODE_ENV: "production"
+      SEED_ALLOWED: "true"
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+
+      - name: Install API dependencies
+        run: npm ci
+        working-directory: apps/api
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+        working-directory: apps/api
+
+      - name: Run initial production seed
+        run: npm run db:seed
+        working-directory: apps/api
+
+      - name: Report failure
+        if: failure()
+        run: |
+          echo "Initial production seed failed. Check the logs above." >> "$GITHUB_STEP_SUMMARY"

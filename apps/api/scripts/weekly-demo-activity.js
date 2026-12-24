@@ -337,7 +337,7 @@ async function main() {
     const status = idx % 3 === 0 ? "CREATED" : "ACTIVE";
 
     const campaignId = `${PREFIX}camp-${weekNumber}-${hospital.id.split("-").pop()}`;
-    upsertDemoCampaign(
+    await upsertDemoCampaign(
       {
         id: campaignId,
         hospital: hospital.id,
