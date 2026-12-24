@@ -1,6 +1,7 @@
 import axios from "axios";
 
 const TOKEN_KEY = "cruor-access-token";
+const AUTH_STATE_KEY = "cruor-auth";
 
 // The API origin comes from the environment so the same build works locally and
 // in production. NEXT_PUBLIC_* values are inlined at BUILD time, so this must be
@@ -32,6 +33,43 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Shared refresh promise so concurrent 401s share one refresh operation.
+let refreshPromise: Promise<void> | null = null;
+
+function clearAuthState() {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(AUTH_STATE_KEY);
+}
+
+function redirectToLogin() {
+  if (typeof window === "undefined") return;
+  window.location.href = window.location.pathname.startsWith("/hospital")
+    ? "/hospital/login"
+    : "/login";
+}
+
+function refreshAccessToken(): Promise<void> {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post("/auth/refresh")
+      .then((response) => {
+        // Backend returns the new access token in the refresh response body.
+        const newToken =
+          response.data?.data?.accessToken ?? response.data?.accessToken;
+
+        if (newToken) {
+          window.localStorage.setItem(TOKEN_KEY, newToken);
+        }
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
+
 api.interceptors.response.use(
   (response) => response,
 
@@ -40,42 +78,32 @@ api.interceptors.response.use(
       _retry?: boolean;
     };
 
-    if (!error.response) {
-      // The request never produced a response. The usual causes are a wrong or
-      // missing NEXT_PUBLIC_API_URL, the backend being down, or the browser
-      // blocking the call on CORS. The backend logs cannot show any of these
-      // because the request either went elsewhere or was stopped in the browser,
-      // so it is surfaced loudly here instead.
-    } else {
+    if (!originalRequest) {
+      return Promise.reject(error);
     }
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      originalRequest._retry = true;
+    const isRefreshRequest =
+      typeof originalRequest.url === "string" &&
+      originalRequest.url.includes("/auth/refresh");
 
-      try {
-        const refreshResponse = await api.post("/auth/refresh");
-
-        // Backend returns the new access token in the refresh response body.
-        const newToken =
-          refreshResponse.data?.data?.accessToken ??
-          refreshResponse.data?.accessToken;
-
-        if (newToken) {
-          window.localStorage.setItem(TOKEN_KEY, newToken);
-        }
-
-        return api(originalRequest);
-      } catch (refreshError) {
-        // This redirect is why a failed action can look like "it just sent me to
-        // the login page". Log it so the reason is visible in the browser console.
-        window.location.href = window.location.pathname.startsWith("/hospital")
-          ? "/hospital/login"
-          : "/login";
-        return Promise.reject(refreshError);
-      }
+    if (
+      error.response?.status !== 401 ||
+      isRefreshRequest ||
+      originalRequest._retry
+    ) {
+      return Promise.reject(error);
     }
 
-    return Promise.reject(error);
+    originalRequest._retry = true;
+
+    try {
+      await refreshAccessToken();
+      return api(originalRequest);
+    } catch (refreshError) {
+      clearAuthState();
+      redirectToLogin();
+      return Promise.reject(refreshError);
+    }
   },
 );
 
