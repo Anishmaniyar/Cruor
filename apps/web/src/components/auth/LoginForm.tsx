@@ -36,12 +36,12 @@ export default function LogInForm() {
 
       login(
         {
-          id: response.data.user.id,
-          name: response.data.user.name,
-          email: response.data.user.email,
+          id: response.data.data.user.id,
+          name: response.data.data.user.name,
+          email: response.data.data.user.email,
         },
         "donor",
-        response.data.accessToken,
+        response.data.data.accessToken,
       );
 
       toast.success("Login successful");

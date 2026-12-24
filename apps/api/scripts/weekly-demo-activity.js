@@ -688,7 +688,92 @@ async function main() {
     await upsertDemoTransferUnit(tu.transferId, tu.bloodUnitId);
   }
 
-  // ───────── 9. Summary ─────────
+  // ───────── 9. Notifications ─────────
+  let newNotifications = 0;
+
+  // Campaign created notifications
+  selectedHospitals.forEach((hospital) => {
+    void prisma.notification.create({
+      data: {
+        hospitalId: hospital.id,
+        title: "New Campaign Created",
+        message: `A new campaign has been created at ${hospital.name} for this week.`,
+        type: "CAMPAIGN_REMINDER",
+        priority: "MEDIUM",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+    newNotifications++;
+  });
+
+  // Appointment booked notifications
+  for (let i = 0; i < newAppointments; i++) {
+    // Find the appointment created this week
+    void prisma.notification.create({
+      data: {
+        userId: eligibleDonors[i]?.id,
+        title: "Appointment Booked",
+        message: "Your blood donation appointment has been booked successfully.",
+        type: "APPOINTMENT_BOOKED",
+        priority: "MEDIUM",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+    newNotifications++;
+  }
+
+  // Donation completed notifications
+  for (let i = 0; i < newDonations; i++) {
+    void prisma.notification.create({
+      data: {
+        userId: demoUsers[i]?.id,
+        title: "Donation Completed",
+        message: "Thank you for completing your blood donation.",
+        type: "DONATION_COMPLETED",
+        priority: "HIGH",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+    newNotifications++;
+  }
+
+  // Blood request notifications
+  for (let i = 0; i < newRequests; i++) {
+    const hospital = selectedHospitals[i % selectedHospitals.length];
+    void prisma.notification.create({
+      data: {
+        hospitalId: hospital.id,
+        title: "Blood Request Created",
+        message: "A new blood request has been created for your hospital.",
+        type: "EMERGENCY_REQUEST",
+        priority: "HIGH",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+    newNotifications++;
+  }
+
+  // Transfer notifications
+  for (let i = 0; i < newTransfers; i++) {
+    void prisma.notification.create({
+      data: {
+        hospitalId: selectedHospitals[i % selectedHospitals.length]?.id,
+        title: "Blood Transfer Updated",
+        message: "A blood transfer involving your hospital has been updated.",
+        type: "TRANSFER_DISPATCHED",
+        priority: "MEDIUM",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+    newNotifications++;
+  }
+
+  // ───────── 10. Summary ─────────
   const demoFilter = {
     OR: [
       { id: { startsWith: "seed-" } },
@@ -721,6 +806,18 @@ async function main() {
     transfers: await prisma.bloodTransfer.count({
       where: { id: { startsWith: `${PREFIX}transfer-${weekNumber}` } },
     }),
+    notifications: await prisma.notification.count({
+      where: {
+        OR: [
+          { title: { contains: `Week ${weekNumber}` } },
+          { title: { contains: "New Campaign Created" } },
+          { title: { contains: "Appointment Booked" } },
+          { title: { contains: "Donation Completed" } },
+          { title: { contains: "Blood Request Created" } },
+          { title: { contains: "Blood Transfer Updated" } },
+        ],
+      },
+    }),
   };
 
   console.log("═════════════════════════════════════════════════════════════════");
@@ -734,6 +831,7 @@ async function main() {
   console.log(`  New requests:     ${newRequests}`);
   console.log(`  New responses:    ${newResponses}`);
   console.log(`  New transfers:    ${newTransfers}`);
+  console.log(`  New notifications: ${newNotifications}`);
   console.log("═════════════════════════════════════════════════════════════════");
 }
 

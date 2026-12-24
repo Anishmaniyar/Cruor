@@ -1,9 +1,9 @@
 import { z } from "zod";
 
-// 1. Reusable schema component for route parameter UUID validation
+// 1. Reusable schema component for route parameter ID validation
 export const appointmentIdParamSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid appointment ID format inside URL parameters"),
+    id: z.string("Invalid appointment ID format inside URL parameters"),
   }),
 });
 
@@ -43,7 +43,7 @@ export const listAppointmentsSchema = z.object({
 // 3. Schema for optional modification requests
 export const updateAppointmentSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid appointment ID format inside URL parameters"),
+    id: z.string("Invalid appointment ID format inside URL parameters"),
   }),
   body: z.object({
     appointmentDate: z

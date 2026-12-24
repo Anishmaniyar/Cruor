@@ -632,7 +632,82 @@ async function main() {
     await upsertTransferUnit(tu.transferId, tu.bloodUnitId);
   }
 
-  // ───────── 10. Verification ─────────
+  // ───────── 11. Notifications ─────────
+  // Campaign registration notifications for each registration
+  for (const { user: uIdx, camp: cIdx } of regAssignments) {
+    if (uIdx >= users.length || cIdx >= campaigns.length) continue;
+    await prisma.notification.create({
+      data: {
+        userId: users[uIdx].id,
+        title: "Campaign Registration Confirmed",
+        message: `You are registered for ${campaigns[cIdx].campName}.`,
+        type: "CAMPAIGN_REGISTERED",
+        priority: "MEDIUM",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+  }
+
+  // Donation completion notifications for each completed donation
+  for (const d of donations) {
+    await prisma.notification.create({
+      data: {
+        userId: d.userId,
+        hospitalId: d.hospitalId,
+        title: "Donation Completed",
+        message: `Thank you for your ${d.bloodGroup} blood donation of ${d.volume}ml.`,
+        type: "DONATION_COMPLETED",
+        priority: "HIGH",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+  }
+
+  // Blood request notifications for each request
+  for (const req of requests) {
+    await prisma.notification.create({
+      data: {
+        hospitalId: req.hospitalId,
+        title: "Blood Request Created",
+        message: `New blood request for ${req.bloodGroup} (${req.unitsRequired} unit(s)) - ${req.reason}.`,
+        type: "EMERGENCY_REQUEST",
+        priority: req.priority === "CRITICAL" ? "CRITICAL" : "HIGH",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+  }
+
+  // Transfer notifications for each transfer
+  for (let t = 0; t < Math.min(5, acceptedResponses.length); t++) {
+    const ar = acceptedResponses[t];
+    await prisma.notification.create({
+      data: {
+        hospitalId: ar.sourceHospitalId,
+        title: "Blood Transfer Dispatched",
+        message: `Blood transfer for ${ar.bloodGroup} dispatched to ${ar.requestingHospitalId}.`,
+        type: "TRANSFER_DISPATCHED",
+        priority: "MEDIUM",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+    await prisma.notification.create({
+      data: {
+        hospitalId: ar.requestingHospitalId,
+        title: "Blood Transfer Received",
+        message: `Incoming blood transfer for ${ar.bloodGroup} from ${ar.sourceHospitalId}.`,
+        type: "TRANSFER_RECEIVED",
+        priority: "MEDIUM",
+        status: "SENT",
+        isRead: false,
+      },
+    });
+  }
+
+  // ───────── 12. Verification ─────────
   const counts = {
     users: await prisma.user.count({ where: { role: "USER" } }),
     hospitals: await prisma.hospital.count({ where: { role: "HOSPITAL" } }),
@@ -645,6 +720,7 @@ async function main() {
     responses: await prisma.bloodRequestResponse.count(),
     transfers: await prisma.bloodTransfer.count(),
     transferUnits: await prisma.transferBloodUnit.count(),
+    notifications: await prisma.notification.count(),
   };
 
   console.log("═════════════════════════════════════════════════════════════════");
@@ -661,6 +737,7 @@ async function main() {
   console.log(`  Responses/offers:   ${counts.responses}`);
   console.log(`  Transfers:          ${counts.transfers} (target: 5+)`);
   console.log(`  Transfer units:     ${counts.transferUnits}`);
+  console.log(`  Notifications:      ${counts.notifications}`);
   console.log("═════════════════════════════════════════════════════════════════");
   console.log(`  Donor login:    seed-user-01@cruor.app / ${DONOR_PASSWORD}`);
   console.log(`  Hospital login: seed-hospital-01@cruor.app / ${HOSPITAL_PASSWORD}`);

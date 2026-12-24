@@ -50,7 +50,7 @@ export const createCampaignSchema = z.object({
 
 export const updateCampaignSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid campaign ID"),
+    id: z.string("Invalid campaign ID"),
   }),
 
   body: campaignBodySchema.partial(),
@@ -58,12 +58,12 @@ export const updateCampaignSchema = z.object({
 
 export const campaignIdSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid campaign ID"),
+    id: z.string("Invalid campaign ID"),
   }),
 });
 
 export const registerCampaignSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid campaign id"),
+    id: z.string("Invalid campaign id"),
   }),
 });

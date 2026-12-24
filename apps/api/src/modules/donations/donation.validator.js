@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const createAppointmentDonationSchema = z.object({
   params: z.object({
-    appointmentId: z.string().uuid("Invalid appointment ID"),
+    appointmentId: z.string("Invalid appointment ID"),
   }),
 
   body: z.object({
@@ -21,7 +21,7 @@ export const createAppointmentDonationSchema = z.object({
 
 export const createCampaignDonationSchema = z.object({
   params: z.object({
-    registrationId: z.string().uuid("Invalid campaign registration ID"),
+    registrationId: z.string("Invalid campaign registration ID"),
   }),
 
   body: z.object({

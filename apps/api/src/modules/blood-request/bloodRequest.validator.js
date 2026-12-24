@@ -34,7 +34,7 @@ const priorityEnum = z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"], {
 });
 
 export const updateBloodRequestSchema = z.object({
-  params: z.object({ id: z.string().uuid("Invalid blood request ID") }),
+  params: z.object({ id: z.string("Invalid blood request ID") }),
   body: z
     .object({
       bloodGroup: bloodGroupEnum.optional(),
@@ -57,20 +57,20 @@ export const updateBloodRequestSchema = z.object({
 
 export const requestIdParamSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid blood request ID"),
+    id: z.string("Invalid blood request ID"),
   }),
 });
 
 export const offerResponseSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid blood request ID"),
-    responseId: z.string().uuid("Invalid offer ID"),
+    id: z.string("Invalid blood request ID"),
+    responseId: z.string("Invalid offer ID"),
   }),
 });
 
 export const selectOfferSchema = z.object({
   params: z.object({
-    id: z.string().uuid("Invalid blood request ID"),
-    responseId: z.string().uuid("Invalid response ID"),
+    id: z.string("Invalid blood request ID"),
+    responseId: z.string("Invalid response ID"),
   }),
 });
